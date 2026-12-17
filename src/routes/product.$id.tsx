@@ -38,6 +38,18 @@ export const Route = createFileRoute("/product/$id")({
   notFoundComponent: PageNotFound,
 });
 
+// A line that opens with an emoji shows it as its own column, so the text lines up.
+function descriptionLines(description: string) {
+  return description
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const match = /^(\p{Extended_Pictographic}\uFE0F?)\s*(.+)$/u.exec(line);
+      return match ? { icon: match[1] ?? "", text: match[2] ?? "" } : { icon: "", text: line };
+    });
+}
+
 function ProductPage() {
   const { id } = Route.useParams();
   const { data } = useSuspenseQuery(shopQuery);
@@ -74,17 +86,18 @@ function ProductPage() {
             )}
             <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-6xl">{product.name}</h1>
             <p className="mt-4 text-2xl font-semibold text-primary">{formatPrice(product.price)}</p>
-            <div className="mt-4 space-y-2.5 text-[15px] leading-relaxed text-muted-foreground md:mt-6 md:text-base">
-              {product.description
-                .split("\n")
-                .map((line) => line.trim())
-                .filter(Boolean)
-                .map((line, i) => (
-                  <p key={i} className={i === 0 ? "text-foreground" : undefined}>
-                    {line}
-                  </p>
-                ))}
-            </div>
+            <ul className="mt-5 divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/50 px-4 md:mt-7">
+              {descriptionLines(product.description).map((line, i) => (
+                <li key={i} className="flex items-start gap-3 py-3 text-sm leading-snug text-foreground/85 md:text-base">
+                  {line.icon && (
+                    <span aria-hidden="true" className="shrink-0 text-base leading-snug">
+                      {line.icon}
+                    </span>
+                  )}
+                  <span className="min-w-0">{line.text}</span>
+                </li>
+              ))}
+            </ul>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <div className="inline-flex h-12 items-center rounded-full border border-border bg-card">
