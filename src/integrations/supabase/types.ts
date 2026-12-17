@@ -250,18 +250,18 @@ export type Database = {
         Row: {
           chat_id: number
           linked_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
           chat_id: number
           linked_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           chat_id?: number
           linked_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -322,20 +322,20 @@ export type Database = {
           code: string
           created_at: string
           expires_at: string
-          user_id: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
           code: string
           created_at?: string
           expires_at: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
           code?: string
           created_at?: string
           expires_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }

@@ -39,3 +39,4 @@ use the editor.
 - Railway hosting builds with `NITRO_PRESET=node-server` and starts from `railway.json`; never set a `nitro` preset in `vite.config.ts`. Why: Lovable publishing needs the default build.
 - Files the pages need on every host (such as the home photo) are real files in `public/`, not Lovable asset pointers. Why: asset pointer links only resolve on Lovable hosting.
 - The Telegram bot lives in `src/lib/telegram.server.ts` behind `/api/public/telegram/webhook`, which runs on Lovable hosting with the service-role client; the webhook is registered on the `project--<id>-dev` host and must be re-registered when the app is published. Why: Railway has no service-role key, bot token or AI key.
+- A Telegram chat is linked by a one-time code; a code or linked chat with no `user_id` is the owner's, issued from the chat outside the admin panel, and skips the admin-role check. Why: the owner adds products from Telegram without a web account.

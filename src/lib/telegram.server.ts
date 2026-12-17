@@ -107,17 +107,20 @@ async function linkAdmin(db: Admin, chatId: number, code: string) {
     await say(chatId, "Kod noto'g'ri yoki muddati o'tgan. Admin paneldagi Sozlamalar bo'limidan yangi kod oling.");
     return;
   }
-  const { data: role } = await db.from("user_roles").select("id").eq("user_id", row.user_id).eq("role", "admin").maybeSingle();
-  if (!role) {
-    await say(chatId, "Bu kod admin hisobiga tegishli emas.");
-    return;
+  // A code without an account is the owner's one-time code, issued outside the admin panel.
+  if (row.user_id) {
+    const { data: role } = await db.from("user_roles").select("id").eq("user_id", row.user_id).eq("role", "admin").maybeSingle();
+    if (!role) {
+      await say(chatId, "Bu kod admin hisobiga tegishli emas.");
+      return;
+    }
   }
   const { error } = await db.from("telegram_admins").upsert({ chat_id: chatId, user_id: row.user_id }, { onConflict: "chat_id" });
   if (error) throw new Error(`link failed: ${error.message}`);
   await db.from("telegram_link_codes").delete().eq("code", code);
   await say(
     chatId,
-    "Bot admin hisobingizga bog'landi.\n\nMahsulot qo'shish uchun shu yerga rasm yoki video yuboring (10 tagacha). Keyin bo'limni tanlaysiz, narxini yozasiz — nom va tavsifni o'zim yozib, do'konga chiqaraman.",
+    "Bot do'koningizga bog'landi.\n\nMahsulot qo'shish uchun shu yerga rasm yoki video yuboring (10 tagacha). Keyin bo'limni tanlaysiz, narxini yozasiz — nom va tavsifni o'zim yozib, do'konga chiqaraman.",
   );
 }
 
@@ -272,10 +275,12 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     return;
   }
   // The link stops working the moment the account loses the admin role.
-  const { data: role } = await db.from("user_roles").select("id").eq("user_id", linked.user_id).eq("role", "admin").maybeSingle();
-  if (!role) {
-    await say(chatId, "Hisobingizda admin huquqi yo'q.");
-    return;
+  if (linked.user_id) {
+    const { data: role } = await db.from("user_roles").select("id").eq("user_id", linked.user_id).eq("role", "admin").maybeSingle();
+    if (!role) {
+      await say(chatId, "Hisobingizda admin huquqi yo'q.");
+      return;
+    }
   }
 
   if (update.callback_query?.data?.startsWith("c:")) {
