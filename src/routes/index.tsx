@@ -54,17 +54,17 @@ function Index() {
             height={1024}
             className="animate-ken-burns absolute inset-0 -z-20 size-full object-cover"
           />
-          <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary via-primary/55 to-primary/5 md:bg-linear-to-r md:from-primary/95 md:via-primary/60 md:to-transparent" />
+          <div className="absolute inset-0 -z-10 bg-linear-to-t from-background via-background/55 to-background/5 md:bg-linear-to-r md:from-background/95 md:via-background/60 md:to-transparent" />
           <div className="mx-auto flex min-h-60 max-w-6xl flex-col justify-end p-5 md:min-h-[640px] md:justify-center md:px-4 md:pb-16">
             <p className="animate-rise text-[10px] font-semibold uppercase tracking-[0.3em] text-gold md:text-xs">{settings.shopName}</p>
             <h1
-              className="animate-rise mt-2 max-w-xl text-3xl font-semibold leading-[1.05] text-primary-foreground md:mt-4 md:text-7xl"
+              className="animate-rise mt-2 max-w-xl text-3xl font-semibold leading-[1.05] text-foreground md:mt-4 md:text-7xl"
               style={{ animationDelay: "80ms" }}
             >
               Har bir sovg'a — alohida hikoya
             </h1>
             <p
-              className="animate-rise mt-2 max-w-md text-[13px] leading-snug text-primary-foreground/85 md:mt-5 md:text-lg"
+              className="animate-rise mt-2 max-w-md text-[13px] leading-snug text-foreground/85 md:mt-5 md:text-lg"
               style={{ animationDelay: "160ms" }}
             >
               Yangi gullar, qo'lda tayyorlangan shokolad va bayramingizni unutilmas qiladigan kostyumlar.
@@ -72,7 +72,7 @@ function Index() {
             <div className="animate-rise mt-4 flex flex-wrap gap-2 md:mt-8 md:gap-3" style={{ animationDelay: "240ms" }}>
               <Link
                 to="/catalog"
-                className="press shine inline-flex h-10 items-center gap-2 rounded-full bg-background px-5 text-sm font-semibold text-foreground hover:bg-background/90 md:h-12 md:px-7"
+                className="press shine inline-flex h-10 items-center gap-2 rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 md:h-12 md:px-7"
               >
                 Katalogni ko'rish
                 <ArrowRight className="animate-float size-4 rotate-0" aria-hidden="true" />
@@ -81,7 +81,7 @@ function Index() {
                 <Link
                   to="/category/$slug"
                   params={{ slug: first.slug }}
-                  className="press hidden h-12 items-center rounded-full border border-primary-foreground/50 px-7 text-sm font-semibold text-primary-foreground hover:bg-primary-foreground/10 md:inline-flex"
+                  className="press hidden h-12 items-center rounded-full border border-foreground/50 px-7 text-sm font-semibold text-foreground hover:bg-foreground/10 md:inline-flex"
                 >
                   {first.name}
                 </Link>
@@ -117,10 +117,10 @@ function Index() {
                 />
               )}
               {!c.imageUrl && <div className="aspect-[4/5] w-full md:aspect-[3/4]" />}
-              <div className="absolute inset-0 bg-linear-to-t from-primary/85 via-primary/10 to-transparent" />
+              <div className="absolute inset-0 bg-linear-to-t from-background/90 via-background/15 to-transparent" />
               <div className="absolute inset-x-0 bottom-0 p-2.5 md:p-4">
-                <h3 className="text-base font-semibold leading-tight text-primary-foreground md:text-2xl">{c.name}</h3>
-                <p className="mt-1 hidden text-xs text-primary-foreground/80 md:line-clamp-2 md:block">{c.description}</p>
+                <h3 className="text-base font-semibold leading-tight text-foreground md:text-2xl">{c.name}</h3>
+                <p className="mt-1 hidden text-xs text-foreground/80 md:line-clamp-2 md:block">{c.description}</p>
               </div>
             </Link>
           ))}

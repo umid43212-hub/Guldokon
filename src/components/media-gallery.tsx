@@ -44,7 +44,7 @@ export function MediaGallery({ media, name }: { media: MediaDTO[]; name: string 
                     playsInline
                     preload={i === 0 ? "metadata" : "none"}
                     aria-label={`${name} — video ${i + 1}`}
-                    className="aspect-square w-full bg-foreground object-contain md:aspect-[4/5]"
+                    className="aspect-square w-full bg-black object-contain md:aspect-[4/5]"
                   />
                 ) : (
                   <img
@@ -62,7 +62,7 @@ export function MediaGallery({ media, name }: { media: MediaDTO[]; name: string 
         </div>
         {media.length > 1 && (
           <>
-            <span className="absolute right-3 top-3 rounded-full bg-foreground/70 px-3 py-1 text-xs font-semibold text-background">
+            <span className="absolute right-3 top-3 rounded-full bg-background/75 px-3 py-1 text-xs font-semibold text-foreground">
               {index + 1} / {media.length}
             </span>
             <button
@@ -100,7 +100,7 @@ export function MediaGallery({ media, name }: { media: MediaDTO[]; name: string 
               }`}
             >
               {m.kind === "video" ? (
-                <span className="flex size-full items-center justify-center bg-foreground text-[10px] font-semibold uppercase tracking-wider text-background">
+                <span className="flex size-full items-center justify-center bg-background text-[10px] font-semibold uppercase tracking-wider text-foreground">
                   Video
                 </span>
               ) : (

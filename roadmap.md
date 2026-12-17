@@ -31,3 +31,4 @@
 - [ ] AI on Railway: GEMINI_API_KEY set on Railway; text writing checked with the real key in the sandbox, not from the live admin panel
 - [ ] Admins by Telegram ID: /id, /addadmin, /deladmin, /adminlar in the bot and an add-by-ID list in Sozlamalar; permanent IDs come from TELEGRAM_ADMIN_IDS (owner's ID set here and on Railway 2026-12-17, and added to the admin list); a real chat run by the owner is not seen; bot rules checked through the webhook with test chats, panel list not checked signed in
 - [x] Phone layout (2026-12-17): compact home, 4 products per row, drifting colour backdrop, motion on load, scroll and tap; flower descriptions rewritten from their photos through the AI Gateway. Checked in a phone-sized browser, not inside Telegram
+- [x] Look (2026-12-17): owner chose the dark luxurious palette (black-green with gold) over cream and white; checked in a phone-sized browser, not inside Telegram

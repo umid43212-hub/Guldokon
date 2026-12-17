@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
   const { add } = useCart();
   const ref = useReveal<HTMLElement>();
   return (
-    <article ref={ref} className="reveal group flex flex-col overflow-hidden rounded-xl border border-border/70 bg-card/90 shadow-soft sm:rounded-2xl">
+    <article ref={ref} className="reveal group flex flex-col overflow-hidden rounded-xl border border-border bg-card shadow-soft sm:rounded-2xl">
       <Link to="/product/$id" params={{ id: product.id }} className="press block overflow-hidden bg-muted">
         {product.imageUrl ? (
           <img
