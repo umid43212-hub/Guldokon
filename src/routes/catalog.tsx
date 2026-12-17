@@ -10,9 +10,9 @@ export const Route = createFileRoute("/catalog")({
   head: () => ({
     meta: [
       { title: "Katalog — Guldokon" },
-      { name: "description", content: "Guldokon katalogi: gullar, shokolad, ayiq va qahramon kostyumlari." },
+      { name: "description", content: "Guldokon katalogi: gullar, shokolad va ayiq kostyumlari." },
       { property: "og:title", content: "Katalog — Guldokon" },
-      { property: "og:description", content: "Gullar, shokolad, ayiq va qahramon kostyumlari." },
+      { property: "og:description", content: "Gullar, shokolad va ayiq kostyumlari." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

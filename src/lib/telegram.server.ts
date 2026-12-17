@@ -102,10 +102,72 @@ async function categoryKeyboard(db: Admin, draftId: string) {
 }
 
 /** The storefront address customers open inside Telegram as a mini app. */
-const SHOP_URL = process.env["SHOP_URL"] ?? "https://guldokon-web-production.up.railway.app/";
+const SHOP_URL = (process.env["SHOP_URL"] ?? "https://guldokon-web-production.up.railway.app").replace(/\/+$/, "");
 
-function shopKeyboard() {
-  return { inline_keyboard: [[{ text: "Do'konni ochish", web_app: { url: SHOP_URL } }]] };
+const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+function categoryIcon(slug: string): string {
+  if (slug.includes("gul")) return "💐";
+  if (slug.includes("shokolad")) return "🍫";
+  if (slug.includes("ayiq")) return "🧸";
+  return "🎁";
+}
+
+/** The customer menu: the shop, one button per section, the cart and the contacts. */
+async function shopKeyboard(db: Admin) {
+  const { data } = await db.from("categories").select("name, slug").eq("is_active", true).order("sort_order").order("id").limit(12);
+  const sections = (data ?? []).map((c) => ({
+    text: `${categoryIcon(c.slug)} ${c.name}`,
+    web_app: { url: `${SHOP_URL}/category/${encodeURIComponent(c.slug)}` },
+  }));
+  const rows: Record<string, unknown>[][] = [[{ text: "🌸 Do'konni ochish", web_app: { url: `${SHOP_URL}/` } }]];
+  for (let i = 0; i < sections.length; i += 2) rows.push(sections.slice(i, i + 2));
+  rows.push([
+    { text: "🛒 Savat", web_app: { url: `${SHOP_URL}/cart` } },
+    { text: "📞 Aloqa", callback_data: "contact" },
+  ]);
+  return { inline_keyboard: rows };
+}
+
+/** The greeting every customer sees: the shop photo, a short welcome and the menu. */
+async function welcome(db: Admin, chatId: number, isOwner: boolean) {
+  const { data: shop } = await db.from("shop_settings").select("shop_name, tagline, working_hours, delivery_note").maybeSingle();
+  const lines = [
+    `🌸 <b>${esc(shop?.shop_name || "Guldokon")}</b>`,
+    shop?.tagline ? `<i>${esc(shop.tagline)}</i>` : "",
+    "",
+    "Assalomu alaykum, xush kelibsiz! Sovg'ani shu yerning o'zida tanlab, buyurtma bering.",
+    "",
+    shop?.working_hours ? `🕘 ${esc(shop.working_hours)}` : "",
+    shop?.delivery_note ? `🚚 ${esc(shop.delivery_note)}` : "",
+    isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring." : "",
+  ];
+  const caption = lines.filter((l, i) => l !== "" || (i > 0 && lines[i - 1] !== "")).join("\n").trim();
+  const reply_markup = await shopKeyboard(db);
+  try {
+    await tg("sendPhoto", { chat_id: chatId, photo: `${SHOP_URL}/hero.jpg`, caption, parse_mode: "HTML", reply_markup });
+  } catch {
+    // The photo is decoration: the menu must arrive even when Telegram cannot fetch it.
+    await say(chatId, caption, { parse_mode: "HTML", reply_markup });
+  }
+}
+
+async function sendContacts(db: Admin, chatId: number) {
+  const { data: shop } = await db.from("shop_settings").select("phone, telegram_username, address, working_hours, delivery_note").maybeSingle();
+  const user = (shop?.telegram_username ?? "").replace(/^@/, "");
+  const lines = [
+    "📞 <b>Aloqa</b>",
+    "",
+    shop?.phone ? `Telefon: ${esc(shop.phone)}` : "",
+    user ? `Telegram: @${esc(user)}` : "",
+    shop?.address ? `📍 ${esc(shop.address)}` : "",
+    shop?.working_hours ? `🕘 ${esc(shop.working_hours)}` : "",
+    shop?.delivery_note ? `🚚 ${esc(shop.delivery_note)}` : "",
+  ].filter((l, i) => l !== "" || i === 1);
+  await say(chatId, lines.join("\n"), {
+    parse_mode: "HTML",
+    reply_markup: { inline_keyboard: [[{ text: "🌸 Do'konni ochish", web_app: { url: `${SHOP_URL}/` } }]] },
+  });
 }
 
 async function linkAdmin(db: Admin, chatId: number, code: string) {
@@ -261,7 +323,7 @@ async function publish(db: Admin, chatId: number, draft: NonNullable<Awaited<Ret
   );
 }
 
-/** Handles one Telegram update. Only chats linked to an admin account can add products. */
+/** Handles one Telegram update. Every chat gets the shop menu; only linked chats can add products. */
 export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise<void> {
   const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
   if (chatId == null) return;
@@ -271,16 +333,26 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
   if (start) {
     // Puts the "Do'kon" button next to the message box of this chat; the greeting still works without it.
-    await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: SHOP_URL } } }).catch(() => undefined);
-    if (start[1]) await linkAdmin(db, chatId, start[1].toUpperCase());
-    else await say(chatId, "Assalomu alaykum! Gul do'konimizga xush kelibsiz. Do'konni ochish uchun pastdagi tugmani bosing.", { reply_markup: shopKeyboard() });
-    return;
+    await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: `${SHOP_URL}/` } } }).catch(() => undefined);
+    if (start[1]) {
+      await linkAdmin(db, chatId, start[1].toUpperCase());
+      return;
+    }
   }
 
   const { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
   if (update.callback_query) await tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined);
+  // The bot is public: the menu and the contacts answer every chat, linked or not.
+  if (update.callback_query?.data === "contact" || /^\/(aloqa|contact)\b/i.test(text)) {
+    await sendContacts(db, chatId);
+    return;
+  }
+  if (start || /^\/(menu|katalog|help)\b/i.test(text)) {
+    await welcome(db, chatId, Boolean(linked));
+    return;
+  }
   if (!linked) {
-    await say(chatId, "Do'konni ochish uchun pastdagi tugmani bosing.", { reply_markup: shopKeyboard() });
+    await welcome(db, chatId, false);
     return;
   }
   // The link stops working the moment the account loses the admin role.

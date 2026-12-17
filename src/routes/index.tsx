@@ -16,7 +16,7 @@ export const Route = createFileRoute("/")({
       {
         name: "description",
         content:
-          "Mualliflik guldastalari, qo'lda tayyorlangan shokolad, kiyiladigan ayiq va qahramon kostyumlari. Onlayn buyurtma bering.",
+          "Mualliflik guldastalari, qo'lda tayyorlangan shokolad, kiyiladigan ayiq kostyumlari. Onlayn buyurtma bering.",
       },
       { property: "og:title", content: "Guldokon — gullar, shokolad va bayram kostyumlari" },
       {
