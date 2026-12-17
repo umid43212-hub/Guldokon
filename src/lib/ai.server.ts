@@ -6,24 +6,96 @@ export type ProductCopyResult =
 
 const stripEmoji = (s: string) => s.replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, "").replace(/\s{2,}/g, " ").trim();
 
+const INSTRUCTIONS =
+  "Sen premium sovg'alar do'koni uchun professional kopirayter san. Do'kon gullar, shokolad va shirinlik to'plamlari, yumshoq o'yinchoqlar va bayram kostyumlari sotadi. " +
+  "Suratlarni diqqat bilan, to'liq ko'rib chiq va mahsulot haqida o'zbek tilida, lotin alifbosida yoz. " +
+  "Nomi: qisqa va aniq, 2-6 so'z, emojisiz. " +
+  "Tavsif: xaridorga qaratilgan, sotuvchi va samimiy ohangda, to'liq ma'lumot bilan. Avval 1-2 gaplik jozibali kirish, keyin alohida qatorlarda tarkibi (suratda nima ko'rinsa: gul turi va rangi, shirinliklar, o'yinchoq, quti yoki o'ram), so'ngra kimga va qaysi munosabatga mos kelishi. " +
+  "Har bir qatorni mos emoji bilan boshlagin, emojilarni did bilan ishlat (jami 4-8 ta). Qatorlarni yangi qatordan yoz. " +
+  "Narx yozma: narxni admin o'zi kiritadi. Suratda yo'q narsani va aniq sonlarni o'ylab topma. Hashtag ishlatma.";
+
+const userText = (categoryName: string, hint: string) =>
+  `Bo'lim: ${categoryName || "noma'lum"}.${hint ? ` Admin izohi: ${hint}.` : ""} Shu mahsulot uchun nom va tavsif yoz.`;
+
+function readCopy(text: string): ProductCopyResult {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(text);
+  } catch {
+    parsed = null;
+  }
+  if (
+    typeof parsed !== "object" ||
+    parsed === null ||
+    !("name" in parsed) ||
+    !("description" in parsed) ||
+    typeof parsed.name !== "string" ||
+    typeof parsed.description !== "string"
+  ) {
+    return { ok: false, error: "Sun'iy intellekt javobini o'qib bo'lmadi. Qaytadan urinib ko'ring." };
+  }
+  return { ok: true, name: stripEmoji(parsed.name).slice(0, 120), description: parsed.description.trim().slice(0, 1500) };
+}
+
+const COPY_SCHEMA = {
+  type: "object",
+  properties: { name: { type: "string" }, description: { type: "string" } },
+  required: ["name", "description"],
+  additionalProperties: false,
+} as const;
+
+// Hosts outside Lovable (Railway) have no Lovable AI key: there the owner's own Gemini key writes the texts.
+async function writeWithGemini(apiKey: string, imageUrls: string[], categoryName: string, hint: string): Promise<ProductCopyResult> {
+  const images: { type: "image_url"; image_url: { url: string } }[] = [];
+  for (const url of imageUrls) {
+    const res = await fetch(url);
+    if (!res.ok) continue;
+    const mime = res.headers.get("content-type") ?? "image/jpeg";
+    if (!mime.startsWith("image/")) continue;
+    const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
+    images.push({ type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } });
+  }
+  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+    method: "POST",
+    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      model: process.env["GEMINI_MODEL"] || "gemini-4-hydrogen",
+      messages: [
+        { role: "system", content: INSTRUCTIONS },
+        { role: "user", content: [{ type: "text", text: userText(categoryName, hint) }, ...images] },
+      ],
+      response_format: { type: "json_schema", json_schema: { name: "product_copy", strict: true, schema: COPY_SCHEMA } },
+    }),
+  });
+  if (!res.ok) {
+    console.error(`Gemini request failed [${res.status}]: ${await res.text()}`);
+    if (res.status === 429) return { ok: false, error: "Hozir so'rovlar juda ko'p. Birozdan keyin urinib ko'ring." };
+    return { ok: false, error: "Matnni yozib bo'lmadi. Qaytadan urinib ko'ring." };
+  }
+  const body: unknown = await res.json();
+  const text =
+    typeof body === "object" && body !== null && "choices" in body && Array.isArray(body.choices)
+      ? (body.choices[0] as { message?: { content?: unknown } } | undefined)?.message?.content
+      : undefined;
+  return readCopy(typeof text === "string" ? text : "");
+}
+
 export async function writeProductCopy(imageUrls: string[], categoryName: string, hint: string): Promise<ProductCopyResult> {
   try {
+    const geminiKey = process.env["GEMINI_API_KEY"];
+    if (!process.env["LOVABLE_API_KEY"] && geminiKey) {
+      return await writeWithGemini(geminiKey, imageUrls, categoryName, hint);
+    }
     const stream = await streamResponse({
       model: "openai/gpt-6-astra",
-      instructions:
-        "Sen premium sovg'alar do'koni uchun professional kopirayter san. Do'kon gullar, shokolad va shirinlik to'plamlari, yumshoq o'yinchoqlar va bayram kostyumlari sotadi. " +
-        "Suratlarni diqqat bilan, to'liq ko'rib chiq va mahsulot haqida o'zbek tilida, lotin alifbosida yoz. " +
-        "Nomi: qisqa va aniq, 2-6 so'z, emojisiz. " +
-        "Tavsif: xaridorga qaratilgan, sotuvchi va samimiy ohangda, to'liq ma'lumot bilan. Avval 1-2 gaplik jozibali kirish, keyin alohida qatorlarda tarkibi (suratda nima ko'rinsa: gul turi va rangi, shirinliklar, o'yinchoq, quti yoki o'ram), so'ngra kimga va qaysi munosabatga mos kelishi. " +
-        "Har bir qatorni mos emoji bilan boshlagin, emojilarni did bilan ishlat (jami 4-8 ta). Qatorlarni yangi qatordan yoz. " +
-        "Narx yozma: narxni admin o'zi kiritadi. Suratda yo'q narsani va aniq sonlarni o'ylab topma. Hashtag ishlatma.",
+      instructions: INSTRUCTIONS,
       input: [
         {
           role: "user",
           content: [
             {
               type: "input_text",
-              text: `Bo'lim: ${categoryName || "noma'lum"}.${hint ? ` Admin izohi: ${hint}.` : ""} Shu mahsulot uchun nom va tavsif yoz.`,
+              text: userText(categoryName, hint),
             },
             ...imageUrls.map((url) => ({ type: "input_image" as const, image_url: url, detail: "auto" as const })),
           ],
@@ -34,12 +106,7 @@ export async function writeProductCopy(imageUrls: string[], categoryName: string
           type: "json_schema",
           name: "product_copy",
           strict: true,
-          schema: {
-            type: "object",
-            properties: { name: { type: "string" }, description: { type: "string" } },
-            required: ["name", "description"],
-            additionalProperties: false,
-          },
+          schema: COPY_SCHEMA,
         },
       },
     });
@@ -48,18 +115,7 @@ export async function writeProductCopy(imageUrls: string[], categoryName: string
     for await (const event of stream) {
       if (event.type === "response.output_text.delta") text += event.delta;
     }
-    const parsed: unknown = JSON.parse(text);
-    if (
-      typeof parsed !== "object" ||
-      parsed === null ||
-      !("name" in parsed) ||
-      !("description" in parsed) ||
-      typeof parsed.name !== "string" ||
-      typeof parsed.description !== "string"
-    ) {
-      return { ok: false, error: "Sun'iy intellekt javobini o'qib bo'lmadi. Qaytadan urinib ko'ring." };
-    }
-    return { ok: true, name: stripEmoji(parsed.name).slice(0, 120), description: parsed.description.trim().slice(0, 1500) };
+    return readCopy(text);
   } catch (error) {
     console.error("writeProductCopy failed", error instanceof GatewayError ? error.toJSON() : error);
     if (error instanceof PaymentRequiredError) {

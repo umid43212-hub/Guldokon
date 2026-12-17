@@ -1,72 +1,86 @@
 [
  {
   "capability": "code",
-  "source": "Railway deployment /app",
+  "source": "GitHub umid43212-hub/Guldokon",
   "outcome": "migrate",
   "status": "verified",
   "next_action": "-"
  },
  {
   "capability": "schema",
-  "source": "drizzle migrations 0000-0002",
+  "source": "drizzle migrations 0000-0005",
   "outcome": "migrate",
   "status": "verified",
   "next_action": "-"
  },
  {
   "capability": "records: catalogue (categories, products, media, settings)",
-  "source": "old Lovable Cloud database, readable through the live Railway site",
+  "source": "live Railway site (public pages)",
   "outcome": "migrate",
   "status": "verified",
-  "next_action": "-"
+  "next_action": "hidden hero-costume section keeps sample rows without photos"
  },
  {
   "capability": "records: orders",
-  "source": "old Lovable Cloud database (admin-only)",
+  "source": "previous Lovable Cloud database (admin-only)",
   "outcome": "migrate",
   "status": "pending",
-  "next_action": "user exports orders from the old project"
+  "next_action": "user exports orders from the previous project"
  },
  {
   "capability": "uploaded file bytes (product-images bucket)",
-  "source": "old private bucket via signed links on live site",
+  "source": "signed links on the live Railway site",
   "outcome": "migrate",
   "status": "verified",
-  "next_action": "-"
+  "next_action": "hidden section's 4 photos not reachable"
  },
  {
   "capability": "auth identities / admin role",
-  "source": "old Cloud auth (Google sign-in)",
+  "source": "previous Cloud auth (Google sign-in)",
   "outcome": "migrate",
   "status": "pending",
-  "next_action": "first sign-in claims admin via claim_admin"
+  "next_action": "first sign-in here claims admin via claim_admin; Telegram-linked owner chats need re-linking"
  },
  {
   "capability": "AI product texts",
   "source": "Lovable AI Gateway",
   "outcome": "preserve",
-  "status": "pending",
-  "next_action": "enable gateway, verify"
- },
- {
-  "capability": "Telegram bot intake (@UzGullarbot)",
-  "source": "not in deployed code",
-  "outcome": "build",
   "status": "built, unverified",
-  "next_action": "owner signs in, links the bot from Settings and sends a photo"
+  "next_action": "owner signs in and adds a product"
  },
  {
-  "capability": "Railway hosting",
-  "source": "railway.json, guldokon-web service",
+  "capability": "Telegram bot (@UzGullarbot)",
+  "source": "Telegram connection of the previous project",
   "outcome": "preserve",
-  "status": "in_progress",
-  "next_action": "redeploy running; admin sign-in and AI stay on the Lovable address"
+  "status": "pending",
+  "next_action": "connect Telegram here and move the webhook; until then the bot answers from the previous project"
+ },
+ {
+  "capability": "public endpoints /api/public/telegram/*",
+  "source": "src/routes/api/public/telegram",
+  "outcome": "preserve",
+  "status": "built, unverified",
+  "next_action": "depends on Telegram connection"
+ },
+ {
+  "capability": "Railway hosting + GitHub auto-deploy",
+  "source": "railway.json, .github/workflows/railway-deploy.yml",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "live site still runs the GitHub copy against the previous database; cutover needs the owner's decision"
+ },
+ {
+  "capability": "cutover",
+  "source": "-",
+  "outcome": "-",
+  "status": "pending",
+  "next_action": "decide whether Railway and the bot move to this project's database"
  },
  {
   "capability": "verification",
   "source": "-",
   "outcome": "-",
   "status": "partial",
-  "next_action": "admin sign-in and AI texts need the owner to sign in"
+  "next_action": "storefront checked in browser; admin, AI, bot not"
  }
 ]

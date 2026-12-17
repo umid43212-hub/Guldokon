@@ -5,42 +5,42 @@
     {
       "idx": 0,
       "version": "7",
-      "when": 1797456332631,
+      "when": 1797500598514,
       "tag": "0000_create_shop",
       "breakpoints": true
     },
     {
       "idx": 1,
       "version": "7",
-      "when": 1797456356948,
+      "when": 1797500622632,
       "tag": "0001_product_images_storage_policies",
       "breakpoints": true
     },
     {
       "idx": 2,
       "version": "7",
-      "when": 1797456376014,
+      "when": 1797500637288,
       "tag": "0002_product_media",
       "breakpoints": true
     },
     {
       "idx": 3,
       "version": "7",
-      "when": 1797456665154,
+      "when": 1797500656175,
       "tag": "0003_telegram_bot",
       "breakpoints": true
     },
     {
       "idx": 4,
       "version": "7",
-      "when": 1797480354242,
+      "when": 1797500695800,
       "tag": "0004_telegram_owner_link",
       "breakpoints": true
     },
     {
       "idx": 5,
       "version": "7",
-      "when": 1797482664474,
+      "when": 1797500714763,
       "tag": "0005_order_tracking_and_bot_admin",
       "breakpoints": true
     }

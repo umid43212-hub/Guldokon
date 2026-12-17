@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 /** The bot and its endpoints run on Lovable hosting; every other host reaches them by this address. */
 const configured: unknown = import.meta.env["VITE_BOT_API_URL"];
 export const BOT_API_BASE = (
-  typeof configured === "string" && configured ? configured : "https://project--0456a74b-68ba-4b03-94b6-f2b30fc4cee4-dev.lovable.app"
+  typeof configured === "string" && configured ? configured : "https://project--2e443b5b-e476-4e17-9f7d-a57066fb9827-dev.lovable.app"
 ).replace(/\/+$/, "");
 
 export const BOT_USERNAME = "UzGullarbot";

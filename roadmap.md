@@ -19,3 +19,13 @@
 - [x] Public bot: photo greeting, section buttons, cart, contacts; hero-costume section hidden at the owner's request
 - [x] Admin panel inside Telegram for the linked owner (key button, /admin), with a sales report tab; verified in a browser with a test key, not yet in the real Telegram app
 - [x] Orders in the bot: new order goes to the owner chat with status buttons, /buyurtmalar, /hisobot; buyer links the order to their chat, gets status messages and confirms receipt (bot or /order page). Rules and pages verified with test chats; real Telegram messages not seen
+
+## Moved into this project (2026-12-17)
+
+- [x] Code, database structure, catalogue and product photos copied here from GitHub and the live Railway site; storefront checked in the browser
+- [ ] Admin sign-in, AI product texts not checked here: waits on the owner signing in (first sign-in becomes admin)
+- [ ] Telegram bot still answers from the previous project: waits on connecting Telegram to this project
+- [ ] Railway site still uses the previous database: waits on the owner's decision to switch it to this project
+- [ ] Hidden hero-costume section has no photos here (not reachable on the live site)
+- [ ] Railway token pasted in chat on 2026-12-17: owner should revoke it and create a new one
+- [ ] AI on Railway: code accepts the owner's own Gemini key (GEMINI_API_KEY); not run with a real key, and reaches Railway only after this code is uploaded to GitHub

@@ -35,7 +35,7 @@ use the editor.
 - Images and videos live in the private `product-images` bucket and are shown through signed links from `signImagePaths` (`src/lib/images.ts`). Why: the workspace blocks public buckets.
 - Guests place orders only through the `place_order` database function; never insert into `orders` from app code. Why: prices and names must come from the products table.
 - Admin screens under `src/routes/_authenticated/admin*` use the browser client under RLS; the admin role is checked with `has_role` and granted to the first signed-in user by `claim_admin`.
-- AI product texts are written in `src/lib/ai.server.ts` through the Lovable AI Gateway; the price is never generated.
+- AI product texts are written in `src/lib/ai.server.ts` through the Lovable AI Gateway; the price is never generated. On a host with no `LOVABLE_API_KEY` (Railway) the same file falls back to the owner's `GEMINI_API_KEY`. Why: the Lovable key cannot be copied to another host.
 - Railway hosting builds with `NITRO_PRESET=node-server` and starts from `railway.json`; never set a `nitro` preset in `vite.config.ts`. Why: Lovable publishing needs the default build.
 - Files the pages need on every host (such as the home photo) are real files in `public/`, not Lovable asset pointers. Why: asset pointer links only resolve on Lovable hosting.
 - The Telegram bot lives in `src/lib/telegram.server.ts` behind `/api/public/telegram/webhook`, which runs on Lovable hosting with the service-role client; the webhook is registered on the `project--<id>-dev` host and must be re-registered when the app is published. Why: Railway has no service-role key, bot token or AI key.
