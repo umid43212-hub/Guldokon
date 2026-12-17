@@ -44,7 +44,7 @@ export function MediaGallery({ media, name }: { media: MediaDTO[]; name: string 
                     playsInline
                     preload={i === 0 ? "metadata" : "none"}
                     aria-label={`${name} — video ${i + 1}`}
-                    className="aspect-[4/5] w-full bg-foreground object-contain"
+                    className="aspect-square w-full bg-foreground object-contain md:aspect-[4/5]"
                   />
                 ) : (
                   <img
@@ -53,7 +53,7 @@ export function MediaGallery({ media, name }: { media: MediaDTO[]; name: string 
                     width={1024}
                     height={1280}
                     {...(i === 0 ? { fetchPriority: "high" as const } : { loading: "lazy" as const })}
-                    className="aspect-[4/5] w-full object-cover"
+                    className="aspect-square w-full object-cover md:aspect-[4/5]"
                   />
                 )}
               </div>

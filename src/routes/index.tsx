@@ -4,6 +4,7 @@ import { ArrowRight, Clock, Sparkles, Truck } from "lucide-react";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { ProductGrid } from "@/components/product-card";
 import { SiteShell } from "@/components/site-shell";
+import { useReveal } from "@/hooks/use-reveal";
 import { shopQuery } from "@/lib/shop-query";
 
 // The home route ships no og:image, so serve-time hosting can inject the
@@ -41,59 +42,66 @@ function Index() {
 
   return (
     <SiteShell>
-      <section className="relative isolate overflow-hidden">
-        <img
-          src="/hero.jpg"
-          alt=""
-          fetchPriority="high"
-          width={1536}
-          height={1024}
-          className="absolute inset-0 -z-20 size-full object-cover"
-        />
-        <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary via-primary/60 to-primary/10 md:bg-linear-to-r md:from-primary/95 md:via-primary/60 md:to-transparent" />
-        <div className="mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-end px-4 pb-12 pt-32 md:min-h-[640px] md:justify-center md:pb-16">
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-gold">{settings.shopName}</p>
-          <h1 className="mt-4 max-w-xl text-5xl font-semibold leading-[1.02] text-primary-foreground md:text-7xl">
-            Har bir sovg'a — alohida hikoya
-          </h1>
-          <p className="mt-5 max-w-md text-base text-primary-foreground/85 md:text-lg">
-            Yangi gullar, qo'lda tayyorlangan shokolad va bayramingizni unutilmas qiladigan kostyumlar.
-          </p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link
-              to="/catalog"
-              className="inline-flex h-12 items-center gap-2 rounded-full bg-background px-7 text-sm font-semibold text-foreground transition-colors hover:bg-background/90"
+      <section className="px-3 pt-3 md:px-0 md:pt-0">
+        <div className="relative isolate overflow-hidden rounded-3xl md:rounded-none">
+          <img
+            src="/hero.jpg"
+            alt=""
+            fetchPriority="high"
+            width={1536}
+            height={1024}
+            className="animate-ken-burns absolute inset-0 -z-20 size-full object-cover"
+          />
+          <div className="absolute inset-0 -z-10 bg-linear-to-t from-primary via-primary/55 to-primary/5 md:bg-linear-to-r md:from-primary/95 md:via-primary/60 md:to-transparent" />
+          <div className="mx-auto flex min-h-60 max-w-6xl flex-col justify-end p-5 md:min-h-[640px] md:justify-center md:px-4 md:pb-16">
+            <p className="animate-rise text-[10px] font-semibold uppercase tracking-[0.3em] text-gold md:text-xs">{settings.shopName}</p>
+            <h1
+              className="animate-rise mt-2 max-w-xl text-3xl font-semibold leading-[1.05] text-primary-foreground md:mt-4 md:text-7xl"
+              style={{ animationDelay: "80ms" }}
             >
-              Katalogni ko'rish
-              <ArrowRight className="size-4" aria-hidden="true" />
-            </Link>
-            {first && (
+              Har bir sovg'a — alohida hikoya
+            </h1>
+            <p
+              className="animate-rise mt-2 max-w-md text-[13px] leading-snug text-primary-foreground/85 md:mt-5 md:text-lg"
+              style={{ animationDelay: "160ms" }}
+            >
+              Yangi gullar, qo'lda tayyorlangan shokolad va bayramingizni unutilmas qiladigan kostyumlar.
+            </p>
+            <div className="animate-rise mt-4 flex flex-wrap gap-2 md:mt-8 md:gap-3" style={{ animationDelay: "240ms" }}>
               <Link
-                to="/category/$slug"
-                params={{ slug: first.slug }}
-                className="inline-flex h-12 items-center rounded-full border border-primary-foreground/50 px-7 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary-foreground/10"
+                to="/catalog"
+                className="press inline-flex h-10 items-center gap-2 rounded-full bg-background px-5 text-sm font-semibold text-foreground hover:bg-background/90 md:h-12 md:px-7"
               >
-                {first.name}
+                Katalogni ko'rish
+                <ArrowRight className="size-4" aria-hidden="true" />
               </Link>
-            )}
+              {first && (
+                <Link
+                  to="/category/$slug"
+                  params={{ slug: first.slug }}
+                  className="press hidden h-12 items-center rounded-full border border-primary-foreground/50 px-7 text-sm font-semibold text-primary-foreground hover:bg-primary-foreground/10 md:inline-flex"
+                >
+                  {first.name}
+                </Link>
+              )}
+            </div>
           </div>
         </div>
       </section>
 
-      <section className="mx-auto max-w-6xl px-4 py-14 md:py-20">
-        <div className="mb-8 flex items-end justify-between gap-4">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Bo'limlar</p>
-            <h2 className="mt-2 text-4xl font-semibold md:text-5xl">Nimani qidiryapsiz</h2>
-          </div>
+      <section className="mx-auto max-w-6xl px-3 pt-6 md:px-4 md:py-20">
+        <div className="mb-3 md:mb-8">
+          <p className="hidden text-xs font-semibold uppercase tracking-[0.25em] text-gold md:block">Bo'limlar</p>
+          <h2 className="text-2xl font-semibold md:mt-2 md:text-5xl">Nimani qidiryapsiz</h2>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
-          {categories.map((c) => (
+        <div className="no-scrollbar -mx-3 flex snap-x gap-2.5 overflow-x-auto px-3 pb-1 md:mx-0 md:grid md:grid-cols-4 md:gap-5 md:overflow-visible md:px-0">
+          {categories.map((c, i) => (
             <Link
               key={c.id}
               to="/category/$slug"
               params={{ slug: c.slug }}
-              className="group relative isolate overflow-hidden rounded-2xl bg-muted shadow-soft"
+              style={{ animationDelay: `${200 + i * 70}ms` }}
+              className="animate-rise press group relative isolate w-[31%] min-w-28 shrink-0 snap-start overflow-hidden rounded-2xl bg-muted shadow-soft md:w-auto"
             >
               {c.imageUrl && (
                 <img
@@ -102,26 +110,26 @@ function Index() {
                   loading="lazy"
                   width={800}
                   height={1100}
-                  className="aspect-[3/4] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105 md:aspect-[3/4]"
                 />
               )}
-              {!c.imageUrl && <div className="aspect-[3/4] w-full" />}
+              {!c.imageUrl && <div className="aspect-[4/5] w-full md:aspect-[3/4]" />}
               <div className="absolute inset-0 bg-linear-to-t from-primary/85 via-primary/10 to-transparent" />
-              <div className="absolute inset-x-0 bottom-0 p-4">
-                <h3 className="text-2xl font-semibold leading-tight text-primary-foreground">{c.name}</h3>
-                <p className="mt-1 line-clamp-2 text-xs text-primary-foreground/80">{c.description}</p>
+              <div className="absolute inset-x-0 bottom-0 p-2.5 md:p-4">
+                <h3 className="text-base font-semibold leading-tight text-primary-foreground md:text-2xl">{c.name}</h3>
+                <p className="mt-1 hidden text-xs text-primary-foreground/80 md:line-clamp-2 md:block">{c.description}</p>
               </div>
             </Link>
           ))}
         </div>
       </section>
 
-      <section className="bg-secondary">
-        <div className="mx-auto max-w-6xl px-4 py-14 md:py-20">
-          <div className="mb-8 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+      <section className="md:bg-secondary">
+        <div className="mx-auto max-w-6xl px-3 pt-7 md:px-4 md:py-20">
+          <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 md:mb-8">
             <div className="min-w-0">
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-gold">Tanlov</p>
-              <h2 className="mt-2 text-4xl font-semibold md:text-5xl">Eng ko'p tanlanganlar</h2>
+              <p className="hidden text-xs font-semibold uppercase tracking-[0.25em] text-gold md:block">Tanlov</p>
+              <h2 className="truncate text-2xl font-semibold md:mt-2 md:text-5xl">Eng ko'p tanlanganlar</h2>
             </div>
             <Link to="/catalog" className="shrink-0 text-sm font-semibold text-primary underline-offset-4 hover:underline">
               Hammasi
@@ -131,7 +139,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="mx-auto grid max-w-6xl gap-4 px-4 py-14 md:grid-cols-3 md:py-20">
+      <section className="mx-auto grid max-w-6xl gap-2.5 px-3 py-7 md:grid-cols-3 md:gap-4 md:px-4 md:py-20">
         <Feature
           icon={<Sparkles className="size-5" aria-hidden="true" />}
           title="Qo'lda tayyorlanadi"
@@ -153,13 +161,16 @@ function Index() {
 }
 
 function Feature({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  const ref = useReveal<HTMLDivElement>();
   return (
-    <div className="rounded-2xl border border-border bg-card p-6">
-      <span className="inline-flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
+    <div ref={ref} className="reveal grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 rounded-2xl border border-border bg-card p-3.5 md:block md:p-6">
+      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-accent-foreground md:size-11">
         {icon}
       </span>
-      <h3 className="mt-4 text-2xl font-semibold">{title}</h3>
-      <p className="mt-2 text-sm text-muted-foreground">{text}</p>
+      <div className="min-w-0">
+        <h3 className="text-lg font-semibold leading-tight md:mt-4 md:text-2xl">{title}</h3>
+        <p className="mt-0.5 text-xs text-muted-foreground md:mt-2 md:text-sm">{text}</p>
+      </div>
     </div>
   );
 }

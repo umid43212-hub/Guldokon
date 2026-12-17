@@ -1,15 +1,17 @@
 import { Link } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
+import { useReveal } from "@/hooks/use-reveal";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import type { ProductDTO } from "@/lib/shop.server";
 
 export function ProductCard({ product }: { product: ProductDTO }) {
   const { add } = useCart();
+  const ref = useReveal<HTMLElement>();
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
-      <Link to="/product/$id" params={{ id: product.id }} className="block overflow-hidden bg-muted">
+    <article ref={ref} className="reveal group flex flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
+      <Link to="/product/$id" params={{ id: product.id }} className="press block overflow-hidden bg-muted">
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
@@ -17,18 +19,18 @@ export function ProductCard({ product }: { product: ProductDTO }) {
             loading="lazy"
             width={800}
             height={1000}
-            className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="aspect-square w-full object-cover transition-transform duration-500 group-hover:scale-105 sm:aspect-[4/5]"
           />
         ) : (
-          <div className="aspect-[4/5] w-full" />
+          <div className="aspect-square w-full sm:aspect-[4/5]" />
         )}
       </Link>
-      <div className="flex flex-1 flex-col gap-2 p-3 sm:p-4">
+      <div className="flex flex-1 flex-col gap-1.5 p-2.5 sm:gap-2 sm:p-4">
         <Link to="/product/$id" params={{ id: product.id }} className="min-w-0">
-          <h3 className="line-clamp-2 text-lg font-semibold leading-tight sm:text-xl">{product.name}</h3>
+          <h3 className="line-clamp-2 font-sans text-[13px] font-medium leading-snug tracking-normal sm:font-display sm:text-xl sm:font-semibold sm:leading-tight">{product.name}</h3>
         </Link>
         <div className="mt-auto grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
-          <p className="min-w-0 truncate text-sm font-semibold text-primary">{formatPrice(product.price)}</p>
+          <p className="min-w-0 whitespace-nowrap text-sm font-bold text-primary">{formatPrice(product.price)}</p>
           <button
             type="button"
             aria-label={`${product.name} — savatga qo'shish`}
@@ -36,7 +38,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
               add({ productId: product.id, name: product.name, price: product.price, imageUrl: product.imageUrl });
               toast.success("Savatga qo'shildi");
             }}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground transition-[transform,background-color] duration-150 hover:bg-primary/90 active:scale-75 sm:size-9"
           >
             <Plus className="size-4" aria-hidden="true" />
           </button>
@@ -51,7 +53,7 @@ export function ProductGrid({ products }: { products: ProductDTO[] }) {
     return <p className="py-12 text-center text-muted-foreground">Bu bo'limda hozircha mahsulot yo'q.</p>;
   }
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-5 lg:grid-cols-4">
       {products.map((p) => (
         <ProductCard key={p.id} product={p} />
       ))}

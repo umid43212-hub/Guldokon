@@ -30,7 +30,7 @@ function ContactPage() {
   return (
     <SiteShell>
       <div className="mx-auto max-w-3xl px-4 py-10 md:py-16">
-        <h1 className="text-5xl font-semibold md:text-6xl">Aloqa</h1>
+        <h1 className="text-3xl font-semibold md:text-6xl">Aloqa</h1>
         <p className="mt-3 text-muted-foreground">Savolingiz bo'lsa yozing yoki qo'ng'iroq qiling.</p>
         <div className="mt-8 grid gap-4 sm:grid-cols-2">
           {s.phone && (

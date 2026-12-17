@@ -14,8 +14,8 @@ export function SiteShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
-        <div className="mx-auto grid h-16 max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-4 md:flex md:justify-between">
-          <Link to="/" className="min-w-0 truncate font-display text-2xl font-semibold tracking-tight text-primary">
+        <div className="mx-auto flex h-12 max-w-6xl items-center justify-center gap-4 px-4 md:h-16 md:justify-between">
+          <Link to="/" className="min-w-0 truncate font-display text-xl font-semibold tracking-tight text-primary md:text-2xl">
             {settings.shopName}
           </Link>
           <nav className="hidden items-center gap-6 text-sm font-medium md:flex" aria-label="Bo'limlar">
@@ -36,7 +36,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
           </nav>
           <Link
             to="/cart"
-            className="relative inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium"
+            className="relative hidden h-10 shrink-0 items-center gap-2 rounded-full border border-border bg-card px-4 text-sm font-medium md:inline-flex"
           >
             <ShoppingBag className="size-4" aria-hidden="true" />
             <span>Savat</span>
@@ -49,7 +49,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
         </div>
       </header>
 
-      <main className="flex-1 pb-20 md:pb-0">{children}</main>
+      <main className="animate-page flex-1 pb-4 md:pb-0">{children}</main>
 
       <footer className="border-t border-border bg-secondary pb-24 md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
@@ -97,7 +97,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
         aria-label="Asosiy menyu"
       >
         <BottomLink to="/" label="Bosh sahifa" icon={<Home className="size-5" aria-hidden="true" />} exact />
@@ -131,13 +131,13 @@ function BottomLink({
     <Link
       to={to}
       activeOptions={{ exact }}
-      className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-muted-foreground"
+      className="press group relative flex flex-col items-center gap-0.5 py-1.5 text-[11px] font-medium text-muted-foreground transition-colors"
       activeProps={{ className: "text-primary" }}
     >
-      <span className="relative">
+      <span className="relative rounded-full px-4 py-1 transition-colors duration-300 group-data-[status=active]:bg-primary/10">
         {icon}
         {badge > 0 && (
-          <span className="absolute -right-2.5 -top-1.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          <span className="absolute right-1 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
             {badge}
           </span>
         )}

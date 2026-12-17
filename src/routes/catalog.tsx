@@ -26,18 +26,18 @@ function CatalogPage() {
   const { data } = useSuspenseQuery(shopQuery);
   return (
     <SiteShell>
-      <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
-        <h1 className="text-5xl font-semibold md:text-6xl">Katalog</h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">Barcha bo'limlar va mahsulotlar bir sahifada.</p>
-        <div className="mt-10 space-y-14">
+      <div className="mx-auto max-w-6xl px-3 py-4 md:px-4 md:py-14">
+        <h1 className="text-3xl font-semibold md:text-6xl">Katalog</h1>
+        <p className="mt-1 max-w-xl text-sm text-muted-foreground md:mt-3 md:text-base">Barcha bo'limlar va mahsulotlar bir sahifada.</p>
+        <div className="mt-6 space-y-9 md:mt-10 md:space-y-14">
           {data.categories.map((c) => {
             const items = data.products.filter((p) => p.categoryId === c.id);
             return (
               <section key={c.id}>
-                <div className="mb-5 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+                <div className="mb-3 grid md:mb-5 grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
                   <div className="min-w-0">
-                    <h2 className="text-3xl font-semibold md:text-4xl">{c.name}</h2>
-                    <p className="mt-1 text-sm text-muted-foreground">{c.description}</p>
+                    <h2 className="text-2xl font-semibold md:text-4xl">{c.name}</h2>
+                    <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground md:mt-1 md:line-clamp-none md:text-sm">{c.description}</p>
                   </div>
                   <Link
                     to="/category/$slug"

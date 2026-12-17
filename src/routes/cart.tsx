@@ -129,7 +129,7 @@ function CartPage() {
   return (
     <SiteShell>
       <div className="mx-auto max-w-5xl px-4 py-10 md:py-14">
-        <h1 className="text-5xl font-semibold md:text-6xl">Savat</h1>
+        <h1 className="text-3xl font-semibold md:text-6xl">Savat</h1>
         {items.length === 0 ? (
           <div className="py-16 text-center">
             <p className="text-muted-foreground">Savatingiz bo'sh.</p>

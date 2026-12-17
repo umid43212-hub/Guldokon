@@ -41,23 +41,23 @@ function CategoryPage() {
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-6xl px-4 py-10 md:py-14">
-        <nav className="flex gap-2 overflow-x-auto pb-2" aria-label="Bo'limlar">
+      <div className="mx-auto max-w-6xl px-3 py-4 md:px-4 md:py-14">
+        <nav className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 md:mx-0 md:px-0" aria-label="Bo'limlar">
           {data.categories.map((c) => (
             <Link
               key={c.id}
               to="/category/$slug"
               params={{ slug: c.slug }}
-              className="shrink-0 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground"
+              className="press shrink-0 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium text-muted-foreground transition-colors"
               activeProps={{ className: "border-primary bg-primary text-primary-foreground" }}
             >
               {c.name}
             </Link>
           ))}
         </nav>
-        <h1 className="mt-8 text-5xl font-semibold md:text-6xl">{category.name}</h1>
-        <p className="mt-3 max-w-xl text-muted-foreground">{category.description}</p>
-        <div className="mt-8">
+        <h1 className="mt-4 text-3xl font-semibold md:mt-8 md:text-6xl">{category.name}</h1>
+        <p className="mt-1 max-w-xl text-sm text-muted-foreground md:mt-3 md:text-base">{category.description}</p>
+        <div className="mt-5 md:mt-8">
           <ProductGrid products={items} />
         </div>
       </div>

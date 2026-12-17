@@ -150,6 +150,77 @@
   --sidebar-ring: oklch(0.551 0.027 264.364);
 }
 
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.14);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+/* Plays once when the element appears with the page. */
+@utility animate-rise {
+  animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+@utility animate-page {
+  animation: page-in 0.35s ease-out both;
+}
+@utility animate-ken-burns {
+  animation: ken-burns 9s ease-out both;
+}
+/* Slides in when scrolled into view: useReveal adds reveal-wait below the fold and removes it on arrival. */
+@utility reveal {
+  transition:
+    opacity 0.5s ease-out,
+    transform 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.reveal-wait {
+  opacity: 0;
+  transform: translateY(20px);
+}
+/* A quick squeeze under the finger, so every tap feels answered. */
+@utility press {
+  transition: transform 0.15s ease-out;
+  &:active {
+    transform: scale(0.96);
+  }
+}
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-page,
+  .animate-ken-burns {
+    animation: none;
+  }
+}
+
 @layer base {
   * {
     border-color: var(--color-border);

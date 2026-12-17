@@ -50,8 +50,8 @@ function ProductPage() {
 
   return (
     <SiteShell>
-      <div className="mx-auto max-w-6xl px-4 py-8 md:py-14">
-        <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+      <div className="mx-auto max-w-6xl px-3 py-4 md:px-4 md:py-14">
+        <div className="grid gap-5 md:grid-cols-2 md:gap-12">
           <MediaGallery
             name={product.name}
             media={
@@ -72,7 +72,7 @@ function ProductPage() {
                 {category.name}
               </Link>
             )}
-            <h1 className="mt-3 text-4xl font-semibold leading-tight md:text-6xl">{product.name}</h1>
+            <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-6xl">{product.name}</h1>
             <p className="mt-4 text-2xl font-semibold text-primary">{formatPrice(product.price)}</p>
             <p className="mt-6 whitespace-pre-line leading-relaxed text-muted-foreground">{product.description}</p>
 
@@ -127,8 +127,8 @@ function ProductPage() {
         </div>
 
         {related.length > 0 && (
-          <section className="mt-16">
-            <h2 className="mb-6 text-3xl font-semibold md:text-4xl">Shu bo'limdan</h2>
+          <section className="mt-10 md:mt-16">
+            <h2 className="mb-4 text-2xl font-semibold md:text-4xl">Shu bo'limdan</h2>
             <ProductGrid products={related} />
           </section>
         )}
