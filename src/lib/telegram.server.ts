@@ -101,6 +101,13 @@ async function categoryKeyboard(db: Admin, draftId: string) {
   return { inline_keyboard: rows };
 }
 
+/** The storefront address customers open inside Telegram as a mini app. */
+const SHOP_URL = process.env["SHOP_URL"] ?? "https://guldokon-web-production.up.railway.app/";
+
+function shopKeyboard() {
+  return { inline_keyboard: [[{ text: "Do'konni ochish", web_app: { url: SHOP_URL } }]] };
+}
+
 async function linkAdmin(db: Admin, chatId: number, code: string) {
   const { data: row } = await db.from("telegram_link_codes").select("user_id, expires_at").eq("code", code).maybeSingle();
   if (!row || new Date(row.expires_at).getTime() < Date.now()) {
@@ -264,14 +271,14 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
   if (start) {
     if (start[1]) await linkAdmin(db, chatId, start[1].toUpperCase());
-    else await say(chatId, "Assalomu alaykum! Bu bot do'kon adminlari uchun. Bog'lash uchun admin paneldagi Sozlamalar bo'limidan kod oling va shu yerga /start KOD ko'rinishida yuboring.");
+    else await say(chatId, "Assalomu alaykum! Gul do'konimizga xush kelibsiz. Do'konni ochish uchun pastdagi tugmani bosing.", { reply_markup: shopKeyboard() });
     return;
   }
 
   const { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
   if (update.callback_query) await tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined);
   if (!linked) {
-    await say(chatId, "Bu bot faqat do'kon adminlari uchun. Admin paneldagi Sozlamalar bo'limidan kod olib, /start KOD ko'rinishida yuboring.");
+    await say(chatId, "Do'konni ochish uchun pastdagi tugmani bosing.", { reply_markup: shopKeyboard() });
     return;
   }
   // The link stops working the moment the account loses the admin role.
