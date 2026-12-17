@@ -8,6 +8,7 @@ import { SiteShell } from "@/components/site-shell";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { orderBotLink, pingOrderEvent } from "@/lib/bot-api";
 import { useCart } from "@/lib/cart";
 import { formatPrice } from "@/lib/format";
 import { placeOrder } from "@/lib/shop.functions";
@@ -42,7 +43,7 @@ function CartPage() {
   const [telegram, setTelegram] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
-  const [orderNumber, setOrderNumber] = useState<number | null>(null);
+  const [placed, setPlaced] = useState<{ number: number; token: string } | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
 
   // Inside Telegram the customer's name and username are offered as a starting point only.
@@ -66,7 +67,9 @@ function CartPage() {
       }),
     onSuccess: (result) => {
       if (result.ok) {
-        setOrderNumber(result.number);
+        setPlaced({ number: result.number, token: result.token });
+        // The shop owner hears about the order in Telegram straight away.
+        void pingOrderEvent(result.token);
         clear();
         setFormError(null);
       } else {
@@ -85,7 +88,7 @@ function CartPage() {
     mutation.mutate();
   }
 
-  if (orderNumber !== null) {
+  if (placed !== null) {
     return (
       <SiteShell>
         <div className="mx-auto flex min-h-[60vh] max-w-md flex-col items-center justify-center px-4 py-16 text-center">
@@ -94,13 +97,28 @@ function CartPage() {
           </span>
           <h1 className="mt-6 text-4xl font-semibold">Buyurtma qabul qilindi</h1>
           <p className="mt-3 text-muted-foreground">
-            Buyurtma raqami: <span className="font-semibold text-foreground">{orderNumber}</span>. Tez orada siz bilan
+            Buyurtma raqami: <span className="font-semibold text-foreground">{placed.number}</span>. Tez orada siz bilan
             bog'lanamiz.
           </p>
-          <Link
-            to="/catalog"
-            className="mt-8 inline-flex h-12 items-center rounded-full bg-primary px-8 text-sm font-semibold text-primary-foreground"
+          <a
+            href={orderBotLink(placed.token)}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-8 inline-flex h-12 w-full items-center justify-center rounded-full bg-primary px-8 text-sm font-semibold text-primary-foreground"
           >
+            Telegramda kuzatish
+          </a>
+          <p className="mt-2 text-xs text-muted-foreground">
+            Bot buyurtma holatini yozib turadi, mahsulotni olgach o'sha yerda tasdiqlaysiz.
+          </p>
+          <Link
+            to="/order/$token"
+            params={{ token: placed.token }}
+            className="mt-4 inline-flex h-12 w-full items-center justify-center rounded-full border border-border px-8 text-sm font-semibold"
+          >
+            Buyurtma holati
+          </Link>
+          <Link to="/catalog" className="mt-5 text-sm font-semibold text-primary underline-offset-4 hover:underline">
             Xaridni davom ettirish
           </Link>
         </div>

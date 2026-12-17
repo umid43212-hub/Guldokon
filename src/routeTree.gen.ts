@@ -15,13 +15,19 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as CartRouteImport } from './routes/cart'
 import { Route as CatalogRouteImport } from './routes/catalog'
 import { Route as ContactRouteImport } from './routes/contact'
+import { Route as TgAdminRouteImport } from './routes/tg-admin'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
+import { Route as OrderTokenRouteImport } from './routes/order.$token'
 import { Route as ProductIdRouteImport } from './routes/product.$id'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin.index'
 import { Route as AuthenticatedAdminCategoriesRouteImport } from './routes/_authenticated/admin.categories'
 import { Route as AuthenticatedAdminProductsRouteImport } from './routes/_authenticated/admin.products'
 import { Route as AuthenticatedAdminSettingsRouteImport } from './routes/_authenticated/admin.settings'
+import { Route as AuthenticatedAdminStatsRouteImport } from './routes/_authenticated/admin.stats'
+import { Route as ApiPublicTelegramAdminSessionRouteImport } from './routes/api/public/telegram/admin-session'
+import { Route as ApiPublicTelegramOrderEventRouteImport } from './routes/api/public/telegram/order-event'
+import { Route as ApiPublicTelegramOrderStatusRouteImport } from './routes/api/public/telegram/order-status'
 import { Route as ApiPublicTelegramWebhookRouteImport } from './routes/api/public/telegram/webhook'
 
 const IndexRoute = IndexRouteImport.update({
@@ -53,6 +59,11 @@ const ContactRoute = ContactRouteImport.update({
   path: '/contact',
   getParentRoute: () => rootRouteImport,
 } as any)
+const TgAdminRoute = TgAdminRouteImport.update({
+  id: '/tg-admin',
+  path: '/tg-admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
   id: '/admin',
   path: '/admin',
@@ -61,6 +72,11 @@ const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
 const CategorySlugRoute = CategorySlugRouteImport.update({
   id: '/category/$slug',
   path: '/category/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderTokenRoute = OrderTokenRouteImport.update({
+  id: '/order/$token',
+  path: '/order/$token',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProductIdRoute = ProductIdRouteImport.update({
@@ -91,6 +107,29 @@ const AuthenticatedAdminSettingsRoute =
     path: '/settings',
     getParentRoute: () => AuthenticatedAdminRoute,
   } as any)
+const AuthenticatedAdminStatsRoute = AuthenticatedAdminStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => AuthenticatedAdminRoute,
+} as any)
+const ApiPublicTelegramAdminSessionRoute =
+  ApiPublicTelegramAdminSessionRouteImport.update({
+    id: '/api/public/telegram/admin-session',
+    path: '/api/public/telegram/admin-session',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelegramOrderEventRoute =
+  ApiPublicTelegramOrderEventRouteImport.update({
+    id: '/api/public/telegram/order-event',
+    path: '/api/public/telegram/order-event',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicTelegramOrderStatusRoute =
+  ApiPublicTelegramOrderStatusRouteImport.update({
+    id: '/api/public/telegram/order-status',
+    path: '/api/public/telegram/order-status',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicTelegramWebhookRoute =
   ApiPublicTelegramWebhookRouteImport.update({
     id: '/api/public/telegram/webhook',
@@ -104,13 +143,19 @@ export interface FileRoutesByFullPath {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/contact': typeof ContactRoute
+  '/tg-admin': typeof TgAdminRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/category/$slug': typeof CategorySlugRoute
+  '/order/$token': typeof OrderTokenRoute
   '/product/$id': typeof ProductIdRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/stats': typeof AuthenticatedAdminStatsRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/telegram/admin-session': typeof ApiPublicTelegramAdminSessionRoute
+  '/api/public/telegram/order-event': typeof ApiPublicTelegramOrderEventRoute
+  '/api/public/telegram/order-status': typeof ApiPublicTelegramOrderStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesByTo {
@@ -119,12 +164,18 @@ export interface FileRoutesByTo {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/contact': typeof ContactRoute
+  '/tg-admin': typeof TgAdminRoute
   '/category/$slug': typeof CategorySlugRoute
+  '/order/$token': typeof OrderTokenRoute
   '/product/$id': typeof ProductIdRoute
   '/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/admin/products': typeof AuthenticatedAdminProductsRoute
   '/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/admin/stats': typeof AuthenticatedAdminStatsRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/api/public/telegram/admin-session': typeof ApiPublicTelegramAdminSessionRoute
+  '/api/public/telegram/order-event': typeof ApiPublicTelegramOrderEventRoute
+  '/api/public/telegram/order-status': typeof ApiPublicTelegramOrderStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRoutesById {
@@ -135,13 +186,19 @@ export interface FileRoutesById {
   '/cart': typeof CartRoute
   '/catalog': typeof CatalogRoute
   '/contact': typeof ContactRoute
+  '/tg-admin': typeof TgAdminRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/category/$slug': typeof CategorySlugRoute
+  '/order/$token': typeof OrderTokenRoute
   '/product/$id': typeof ProductIdRoute
   '/_authenticated/admin/categories': typeof AuthenticatedAdminCategoriesRoute
   '/_authenticated/admin/products': typeof AuthenticatedAdminProductsRoute
   '/_authenticated/admin/settings': typeof AuthenticatedAdminSettingsRoute
+  '/_authenticated/admin/stats': typeof AuthenticatedAdminStatsRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/api/public/telegram/admin-session': typeof ApiPublicTelegramAdminSessionRoute
+  '/api/public/telegram/order-event': typeof ApiPublicTelegramOrderEventRoute
+  '/api/public/telegram/order-status': typeof ApiPublicTelegramOrderStatusRoute
   '/api/public/telegram/webhook': typeof ApiPublicTelegramWebhookRoute
 }
 export interface FileRouteTypes {
@@ -152,13 +209,19 @@ export interface FileRouteTypes {
     | '/cart'
     | '/catalog'
     | '/contact'
+    | '/tg-admin'
     | '/admin'
     | '/category/$slug'
+    | '/order/$token'
     | '/product/$id'
     | '/admin/categories'
     | '/admin/products'
     | '/admin/settings'
+    | '/admin/stats'
     | '/admin/'
+    | '/api/public/telegram/admin-session'
+    | '/api/public/telegram/order-event'
+    | '/api/public/telegram/order-status'
     | '/api/public/telegram/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -167,12 +230,18 @@ export interface FileRouteTypes {
     | '/cart'
     | '/catalog'
     | '/contact'
+    | '/tg-admin'
     | '/category/$slug'
+    | '/order/$token'
     | '/product/$id'
     | '/admin/categories'
     | '/admin/products'
     | '/admin/settings'
+    | '/admin/stats'
     | '/admin'
+    | '/api/public/telegram/admin-session'
+    | '/api/public/telegram/order-event'
+    | '/api/public/telegram/order-status'
     | '/api/public/telegram/webhook'
   id:
     | '__root__'
@@ -182,13 +251,19 @@ export interface FileRouteTypes {
     | '/cart'
     | '/catalog'
     | '/contact'
+    | '/tg-admin'
     | '/_authenticated/admin'
     | '/category/$slug'
+    | '/order/$token'
     | '/product/$id'
     | '/_authenticated/admin/categories'
     | '/_authenticated/admin/products'
     | '/_authenticated/admin/settings'
+    | '/_authenticated/admin/stats'
     | '/_authenticated/admin/'
+    | '/api/public/telegram/admin-session'
+    | '/api/public/telegram/order-event'
+    | '/api/public/telegram/order-status'
     | '/api/public/telegram/webhook'
   fileRoutesById: FileRoutesById
 }
@@ -199,8 +274,13 @@ export interface RootRouteChildren {
   CartRoute: typeof CartRoute
   CatalogRoute: typeof CatalogRoute
   ContactRoute: typeof ContactRoute
+  TgAdminRoute: typeof TgAdminRoute
   CategorySlugRoute: typeof CategorySlugRoute
+  OrderTokenRoute: typeof OrderTokenRoute
   ProductIdRoute: typeof ProductIdRoute
+  ApiPublicTelegramAdminSessionRoute: typeof ApiPublicTelegramAdminSessionRoute
+  ApiPublicTelegramOrderEventRoute: typeof ApiPublicTelegramOrderEventRoute
+  ApiPublicTelegramOrderStatusRoute: typeof ApiPublicTelegramOrderStatusRoute
   ApiPublicTelegramWebhookRoute: typeof ApiPublicTelegramWebhookRoute
 }
 
@@ -248,6 +328,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContactRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/tg-admin': {
+      id: '/tg-admin'
+      path: '/tg-admin'
+      fullPath: '/tg-admin'
+      preLoaderRoute: typeof TgAdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
       path: '/admin'
@@ -260,6 +347,13 @@ declare module '@tanstack/react-router' {
       path: '/category/$slug'
       fullPath: '/category/$slug'
       preLoaderRoute: typeof CategorySlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order/$token': {
+      id: '/order/$token'
+      path: '/order/$token'
+      fullPath: '/order/$token'
+      preLoaderRoute: typeof OrderTokenRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/product/$id': {
@@ -297,6 +391,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSettingsRouteImport
       parentRoute: typeof AuthenticatedAdminRoute
     }
+    '/_authenticated/admin/stats': {
+      id: '/_authenticated/admin/stats'
+      path: '/stats'
+      fullPath: '/admin/stats'
+      preLoaderRoute: typeof AuthenticatedAdminStatsRouteImport
+      parentRoute: typeof AuthenticatedAdminRoute
+    }
+    '/api/public/telegram/admin-session': {
+      id: '/api/public/telegram/admin-session'
+      path: '/api/public/telegram/admin-session'
+      fullPath: '/api/public/telegram/admin-session'
+      preLoaderRoute: typeof ApiPublicTelegramAdminSessionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/order-event': {
+      id: '/api/public/telegram/order-event'
+      path: '/api/public/telegram/order-event'
+      fullPath: '/api/public/telegram/order-event'
+      preLoaderRoute: typeof ApiPublicTelegramOrderEventRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/telegram/order-status': {
+      id: '/api/public/telegram/order-status'
+      path: '/api/public/telegram/order-status'
+      fullPath: '/api/public/telegram/order-status'
+      preLoaderRoute: typeof ApiPublicTelegramOrderStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/telegram/webhook': {
       id: '/api/public/telegram/webhook'
       path: '/api/public/telegram/webhook'
@@ -311,6 +433,7 @@ interface AuthenticatedAdminRouteChildren {
   AuthenticatedAdminCategoriesRoute: typeof AuthenticatedAdminCategoriesRoute
   AuthenticatedAdminProductsRoute: typeof AuthenticatedAdminProductsRoute
   AuthenticatedAdminSettingsRoute: typeof AuthenticatedAdminSettingsRoute
+  AuthenticatedAdminStatsRoute: typeof AuthenticatedAdminStatsRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
@@ -318,6 +441,7 @@ const AuthenticatedAdminRouteChildren: AuthenticatedAdminRouteChildren = {
   AuthenticatedAdminCategoriesRoute: AuthenticatedAdminCategoriesRoute,
   AuthenticatedAdminProductsRoute: AuthenticatedAdminProductsRoute,
   AuthenticatedAdminSettingsRoute: AuthenticatedAdminSettingsRoute,
+  AuthenticatedAdminStatsRoute: AuthenticatedAdminStatsRoute,
   AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
 }
 
@@ -342,8 +466,13 @@ const rootRouteChildren: RootRouteChildren = {
   CartRoute: CartRoute,
   CatalogRoute: CatalogRoute,
   ContactRoute: ContactRoute,
+  TgAdminRoute: TgAdminRoute,
   CategorySlugRoute: CategorySlugRoute,
+  OrderTokenRoute: OrderTokenRoute,
   ProductIdRoute: ProductIdRoute,
+  ApiPublicTelegramAdminSessionRoute: ApiPublicTelegramAdminSessionRoute,
+  ApiPublicTelegramOrderEventRoute: ApiPublicTelegramOrderEventRoute,
+  ApiPublicTelegramOrderStatusRoute: ApiPublicTelegramOrderStatusRoute,
   ApiPublicTelegramWebhookRoute: ApiPublicTelegramWebhookRoute,
 }
 export const routeTree = rootRouteImport

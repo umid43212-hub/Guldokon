@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Phone, Send } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { notifyOrderStatus } from "@/lib/bot-api";
 import { formatPrice, ORDER_STATUSES, phoneLink, telegramLink } from "@/lib/format";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
@@ -29,9 +30,11 @@ function OrdersPage() {
     mutationFn: async ({ id, status }: { id: string; status: string }) => {
       const { error } = await supabase.from("orders").update({ status }).eq("id", id);
       if (error) throw error;
+      // The buyer hears about it in Telegram when their chat is attached to the order.
+      return notifyOrderStatus(id);
     },
-    onSuccess: () => {
-      toast.success("Holat yangilandi");
+    onSuccess: (told) => {
+      toast.success(told ? "Holat yangilandi, xaridorga Telegramda xabar berildi" : "Holat yangilandi");
       void queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
     },
     onError: () => toast.error("Holatni o'zgartirib bo'lmadi"),
@@ -94,6 +97,15 @@ function OrdersPage() {
                 )}
                 {o.delivery_address && <p className="text-muted-foreground">Manzil: {o.delivery_address}</p>}
                 {o.note && <p className="text-muted-foreground">Izoh: {o.note}</p>}
+                {o.received_at && (
+                  <p className="font-medium text-primary">
+                    Xaridor olganini tasdiqladi:{" "}
+                    {new Date(o.received_at).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}
+                  </p>
+                )}
+                {!o.customer_chat_id && o.status !== "received" && o.status !== "cancelled" && (
+                  <p className="text-xs text-muted-foreground">Xaridor botga ulanmagan: holat xabarlari unga bormaydi.</p>
+                )}
               </div>
               <ul className="mt-4 space-y-1 border-t border-border pt-3 text-sm">
                 {o.order_items.map((i) => (

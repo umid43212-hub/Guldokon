@@ -3,6 +3,8 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import { writeProductCopy } from "./ai.server";
 import { IMAGE_BUCKET } from "./images";
+import { CONFIRMABLE_STATUSES } from "./order-rules";
+import { salesReportSchema } from "./sales-report";
 import { parsePrice } from "./telegram-price";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
@@ -11,6 +13,7 @@ const MAX_FILE_BYTES = 20 * 1024 * 1024; // Telegram lets bots download files up
 
 type Admin = SupabaseClient<Database>;
 type DraftMedia = { path: string; kind: "image" | "video" };
+type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 
 type TgFile = { file_id: string; file_size?: number; mime_type?: string };
 type TgMessage = {
@@ -25,7 +28,7 @@ type TgMessage = {
 export type TgUpdate = {
   update_id: number;
   message?: TgMessage;
-  callback_query?: { id: string; data?: string; message?: { chat: { id: number } } };
+  callback_query?: { id: string; data?: string; message?: { message_id?: number; chat: { id: number } } };
 };
 
 function gatewayHeaders(): Record<string, string> {
@@ -114,7 +117,7 @@ function categoryIcon(slug: string): string {
 }
 
 /** The customer menu: the shop, one button per section, the cart and the contacts. */
-async function shopKeyboard(db: Admin) {
+async function shopKeyboard(db: Admin, adminUrl?: string) {
   const { data } = await db.from("categories").select("name, slug").eq("is_active", true).order("sort_order").order("id").limit(12);
   const sections = (data ?? []).map((c) => ({
     text: `${categoryIcon(c.slug)} ${c.name}`,
@@ -126,6 +129,13 @@ async function shopKeyboard(db: Admin) {
     { text: "🛒 Savat", web_app: { url: `${SHOP_URL}/cart` } },
     { text: "📞 Aloqa", callback_data: "contact" },
   ]);
+  if (adminUrl) {
+    rows.push([{ text: "⚙️ Admin panel", web_app: { url: adminUrl } }]);
+    rows.push([
+      { text: "📦 Buyurtmalar", callback_data: "ol" },
+      { text: "📊 Hisobot", callback_data: "rep" },
+    ]);
+  }
   return { inline_keyboard: rows };
 }
 
@@ -140,10 +150,11 @@ async function welcome(db: Admin, chatId: number, isOwner: boolean) {
     "",
     shop?.working_hours ? `🕘 ${esc(shop.working_hours)}` : "",
     shop?.delivery_note ? `🚚 ${esc(shop.delivery_note)}` : "",
-    isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring." : "",
+    isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring.\n⚙️ Do'konni boshqarish — pastdagi Admin panel tugmasi." : "",
   ];
   const caption = lines.filter((l, i) => l !== "" || (i > 0 && lines[i - 1] !== "")).join("\n").trim();
-  const reply_markup = await shopKeyboard(db);
+  const reply_markup = await shopKeyboard(db, isOwner ? await adminPanelUrl(db, chatId) : undefined);
+  if (isOwner) await setOwnerCommands(chatId);
   try {
     await tg("sendPhoto", { chat_id: chatId, photo: `${SHOP_URL}/hero.jpg`, caption, parse_mode: "HTML", reply_markup });
   } catch {
@@ -187,9 +198,11 @@ async function linkAdmin(db: Admin, chatId: number, code: string) {
   const { error } = await db.from("telegram_admins").upsert({ chat_id: chatId, user_id: row.user_id }, { onConflict: "chat_id" });
   if (error) throw new Error(`link failed: ${error.message}`);
   await db.from("telegram_link_codes").delete().eq("code", code);
+  await setOwnerCommands(chatId);
   await say(
     chatId,
-    "Bot do'koningizga bog'landi.\n\nMahsulot qo'shish uchun shu yerga rasm yoki video yuboring (10 tagacha). Keyin bo'limni tanlaysiz, narxini yozasiz — nom va tavsifni o'zim yozib, do'konga chiqaraman.",
+    "✅ Bot do'koningizga bog'landi.\n\n➕ Mahsulot qo'shish: shu yerga rasm yoki video yuboring (10 tagacha), bo'limni tanlang, narxini yozing — nom va tavsifni o'zim yozib, do'konga chiqaraman.\n\n🛍 Yangi buyurtmalar shu yerga keladi.\n⚙️ Do'konni boshqarish: pastdagi tugma yoki /admin",
+    { reply_markup: { inline_keyboard: [[{ text: "⚙️ Admin panel", web_app: { url: await adminPanelUrl(db, chatId) } }]] } },
   );
 }
 
@@ -323,6 +336,237 @@ async function publish(db: Admin, chatId: number, draft: NonNullable<Awaited<Ret
   );
 }
 
+// ---------- Owner tools: admin panel key, orders, report ----------
+
+const ADMIN_KEY_DAYS = 30;
+export const hashAdminKey = (key: string) => createHash("sha256").update(`admin-key:${key}`).digest("hex");
+
+/** A fresh address that opens the admin panel signed in; it is only ever sent into the owner's chat. */
+async function adminPanelUrl(db: Admin, chatId: number): Promise<string> {
+  const key = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
+  await db.from("telegram_admin_sessions").delete().lt("expires_at", new Date().toISOString());
+  const { error } = await db.from("telegram_admin_sessions").insert({
+    token_hash: hashAdminKey(key),
+    chat_id: chatId,
+    expires_at: new Date(Date.now() + ADMIN_KEY_DAYS * 86_400_000).toISOString(),
+  });
+  if (error) throw new Error(`admin key failed: ${error.message}`);
+  return `${SHOP_URL}/tg-admin?k=${key}`;
+}
+
+async function setOwnerCommands(chatId: number) {
+  await tg("setMyCommands", {
+    scope: { type: "chat", chat_id: chatId },
+    commands: [
+      { command: "start", description: "Menyu" },
+      { command: "admin", description: "Admin panel" },
+      { command: "buyurtmalar", description: "Faol buyurtmalar" },
+      { command: "hisobot", description: "Savdo hisoboti" },
+      { command: "cancel", description: "Mahsulot qo'shishni bekor qilish" },
+    ],
+  }).catch(() => undefined);
+}
+
+const STATUS_TEXT: Record<string, string> = {
+  new: "🆕 Yangi",
+  confirmed: "✅ Tasdiqlangan",
+  delivering: "🚚 Yetkazilmoqda",
+  done: "📦 Yetkazildi",
+  received: "🤝 Xaridor oldi",
+  cancelled: "❌ Bekor qilingan",
+};
+const statusText = (s: string) => STATUS_TEXT[s] ?? s;
+const OWNER_STATUSES = ["confirmed", "delivering", "done", "cancelled"];
+const CONFIRMABLE = CONFIRMABLE_STATUSES;
+
+async function itemLines(db: Admin, orderId: string): Promise<string[]> {
+  const { data } = await db.from("order_items").select("product_name, unit_price, quantity").eq("order_id", orderId).order("id");
+  return (data ?? []).map((i) => `• ${esc(i.product_name)} × ${i.quantity} — ${formatSom(i.unit_price * i.quantity)}`);
+}
+
+async function ownerOrderText(db: Admin, o: OrderRow): Promise<string> {
+  const lines = [`🛍 <b>Buyurtma ${o.number}</b> — ${statusText(o.status)}`, "", ...(await itemLines(db, o.id)), `<b>Jami: ${formatSom(o.total)}</b>`, ""];
+  lines.push(`👤 ${esc(o.customer_name)}`, `📞 ${esc(o.phone)}`);
+  if (o.telegram_username) lines.push(`✈️ ${esc(o.telegram_username)}`);
+  if (o.delivery_address) lines.push(`📍 ${esc(o.delivery_address)}`);
+  if (o.note) lines.push(`💬 ${esc(o.note)}`);
+  if (!o.customer_chat_id) lines.push("", "ℹ️ Xaridor botga ulanmagan — holat xabarlari unga bormaydi.");
+  return lines.join("\n");
+}
+
+function ownerOrderKeyboard(o: OrderRow) {
+  const b = (text: string, status: string) => ({ text, callback_data: `o:${o.number}:${status}` });
+  const rows =
+    o.status === "new"
+      ? [[b("✅ Tasdiqlash", "confirmed")], [b("❌ Bekor qilish", "cancelled")]]
+      : o.status === "confirmed"
+        ? [[b("🚚 Yo'lga chiqdi", "delivering")], [b("❌ Bekor qilish", "cancelled")]]
+        : o.status === "delivering"
+          ? [[b("📦 Yetkazildi", "done")]]
+          : [];
+  return { inline_keyboard: rows };
+}
+
+async function toOwners(db: Admin, text: string, extra: Record<string, unknown> = {}) {
+  const { data } = await db.from("telegram_admins").select("chat_id");
+  for (const row of data ?? []) {
+    await say(row.chat_id, text, { parse_mode: "HTML", ...extra }).catch((e: unknown) => console.error("owner notify failed", e));
+  }
+  return (data ?? []).length;
+}
+
+/** A new order appears in every linked owner chat with one-tap status buttons. */
+export async function notifyOwnersNewOrder(db: Admin, o: OrderRow) {
+  return toOwners(db, await ownerOrderText(db, o), { reply_markup: ownerOrderKeyboard(o) });
+}
+
+export async function notifyOwnersReceived(db: Admin, o: OrderRow) {
+  return toOwners(db, `🤝 <b>Buyurtma ${o.number}</b>: xaridor mahsulotni olganini tasdiqladi.\nJami: ${formatSom(o.total)}`);
+}
+
+const confirmKeyboard = (o: OrderRow) => ({ inline_keyboard: [[{ text: "✅ Oldim, tasdiqlayman", callback_data: `rc:${o.public_token}` }]] });
+
+/** Tells the buyer about the order's current status; returns false when their chat is not linked. */
+export async function notifyCustomerStatus(db: Admin, o: OrderRow): Promise<boolean> {
+  if (!o.customer_chat_id) return false;
+  const text =
+    o.status === "confirmed"
+      ? `✅ Buyurtma ${o.number} tasdiqlandi. Tayyorlab, yo'lga chiqaramiz.`
+      : o.status === "delivering"
+        ? `🚚 Buyurtma ${o.number} yo'lga chiqdi.\n\nQo'lingizga tekkach, pastdagi tugma bilan tasdiqlang.`
+        : o.status === "done"
+          ? `📦 Buyurtma ${o.number} yetkazildi.\n\nOldingizmi? Iltimos, tasdiqlang:`
+          : o.status === "cancelled"
+            ? `❌ Buyurtma ${o.number} bekor qilindi. Savol bo'lsa, /aloqa orqali bog'laning.`
+            : "";
+  if (!text) return false;
+  try {
+    await say(o.customer_chat_id, text, CONFIRMABLE.includes(o.status) ? { reply_markup: confirmKeyboard(o) } : {});
+    return true;
+  } catch (error) {
+    console.error("customer notify failed", error);
+    return false;
+  }
+}
+
+/** /start o_<token>: the buyer attaches their own chat to their order. */
+async function linkCustomerOrder(db: Admin, chatId: number, token: string) {
+  const { data: o } = /^[a-f0-9]{32}$/.test(token)
+    ? await db.from("orders").select("*").eq("public_token", token).maybeSingle()
+    : { data: null };
+  if (!o) {
+    await say(chatId, "Buyurtma topilmadi. Havolani buyurtma sahifasidan qayta oching.");
+    return;
+  }
+  if (o.customer_chat_id && o.customer_chat_id !== chatId) {
+    await say(chatId, "Bu buyurtma boshqa Telegram hisobiga ulangan.");
+    return;
+  }
+  await db.from("orders").update({ customer_chat_id: chatId }).eq("id", o.id);
+  const text = [
+    `🛍 <b>Buyurtma ${o.number}</b>`,
+    "",
+    ...(await itemLines(db, o.id)),
+    `<b>Jami: ${formatSom(o.total)}</b>`,
+    "",
+    `Holati: ${statusText(o.status)}`,
+    "",
+    "Holat o'zgarsa, shu yerga xabar beraman. Mahsulotni olgach, shu yerda tasdiqlaysiz.",
+  ].join("\n");
+  await say(chatId, text, { parse_mode: "HTML", ...(CONFIRMABLE.includes(o.status) ? { reply_markup: confirmKeyboard(o) } : {}) });
+}
+
+async function customerConfirm(db: Admin, chatId: number, token: string) {
+  const now = new Date().toISOString();
+  const { data: o } = await db
+    .from("orders")
+    .update({ status: "received", received_at: now, received_notified_at: now })
+    .eq("public_token", token)
+    .eq("customer_chat_id", chatId)
+    .in("status", CONFIRMABLE)
+    .select("*")
+    .maybeSingle();
+  if (!o) {
+    await say(chatId, "Bu buyurtma allaqachon tasdiqlangan yoki hali yo'lga chiqmagan.");
+    return;
+  }
+  await say(chatId, `🤝 Rahmat! Buyurtma ${o.number} qabul qilingani tasdiqlandi. Yana kutib qolamiz 🌸`);
+  await notifyOwnersReceived(db, o);
+}
+
+async function ownerSetStatus(db: Admin, chatId: number, data: string, messageId: number | undefined) {
+  const [, num, status] = data.split(":");
+  const number = Number(num);
+  if (!Number.isInteger(number) || !status || !OWNER_STATUSES.includes(status)) return;
+  const { data: o } = await db
+    .from("orders")
+    .update({ status })
+    .eq("number", number)
+    .not("status", "in", "(received,cancelled)")
+    .select("*")
+    .maybeSingle();
+  if (!o) {
+    await say(chatId, `Buyurtma ${number} allaqachon yopilgan.`);
+    return;
+  }
+  const text = await ownerOrderText(db, o);
+  const edited = messageId
+    ? await tg("editMessageText", { chat_id: chatId, message_id: messageId, text, parse_mode: "HTML", reply_markup: ownerOrderKeyboard(o) }).then(
+        () => true,
+        () => false,
+      )
+    : false;
+  if (!edited) await say(chatId, text, { parse_mode: "HTML", reply_markup: ownerOrderKeyboard(o) });
+  await notifyCustomerStatus(db, o);
+}
+
+async function sendActiveOrders(db: Admin, chatId: number) {
+  const { data } = await db
+    .from("orders")
+    .select("*")
+    .in("status", ["new", "confirmed", "delivering"])
+    .order("created_at", { ascending: false })
+    .order("id")
+    .limit(8);
+  if (!data?.length) {
+    await say(chatId, "Hozir faol buyurtma yo'q. Hammasini Admin panelda ko'rishingiz mumkin: /admin");
+    return;
+  }
+  for (const o of [...data].reverse()) {
+    await say(chatId, await ownerOrderText(db, o), { parse_mode: "HTML", reply_markup: ownerOrderKeyboard(o) });
+  }
+}
+
+async function sendReport(db: Admin, chatId: number) {
+  const { data, error } = await db.rpc("sales_report");
+  const parsed = salesReportSchema.safeParse(data);
+  if (error || !parsed.success) throw new Error(`report failed: ${error?.message ?? "bad shape"}`);
+  const r = parsed.data;
+  const line = (label: string, p: { orders: number; total: number }) => `${label}: <b>${formatSom(p.total)}</b> (${p.orders} ta)`;
+  const statuses = Object.entries(r.by_status).map(([s, c]) => `${statusText(s)}: ${c}`);
+  const text = [
+    "📊 <b>Savdo hisoboti</b>",
+    "",
+    line("Bugun", r.today),
+    line("7 kun", r.week),
+    line("30 kun", r.month),
+    line("Jami", r.all),
+    "",
+    `👥 Xaridorlar: ${r.customers}`,
+    ...(statuses.length ? ["", "<b>Holatlar</b>", ...statuses] : []),
+    ...(r.top.length ? ["", "<b>30 kunda ko'p sotilgan</b>", ...r.top.map((t, i) => `${i + 1}. ${esc(t.name)} — ${t.quantity} ta`)] : []),
+    "",
+    "Bekor qilingan buyurtmalar summaga kirmaydi.",
+  ].join("\n");
+  await say(chatId, text, { parse_mode: "HTML" });
+}
+
+async function sendAdminPanel(db: Admin, chatId: number) {
+  await say(chatId, "⚙️ Admin panel: buyurtmalar, hisobot, mahsulotlar, bo'limlar va do'kon ma'lumotlari.", {
+    reply_markup: { inline_keyboard: [[{ text: "⚙️ Admin panelni ochish", web_app: { url: await adminPanelUrl(db, chatId) } }]] },
+  });
+}
+
 /** Handles one Telegram update. Every chat gets the shop menu; only linked chats can add products. */
 export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise<void> {
   const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
@@ -335,13 +579,19 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     // Puts the "Do'kon" button next to the message box of this chat; the greeting still works without it.
     await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: `${SHOP_URL}/` } } }).catch(() => undefined);
     if (start[1]) {
-      await linkAdmin(db, chatId, start[1].toUpperCase());
+      if (start[1].startsWith("o_")) await linkCustomerOrder(db, chatId, start[1].slice(2));
+      else await linkAdmin(db, chatId, start[1].toUpperCase());
       return;
     }
   }
 
   const { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
   if (update.callback_query) await tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined);
+  // Buyers confirm receipt from their own chat; the order must be attached to it.
+  if (update.callback_query?.data?.startsWith("rc:")) {
+    await customerConfirm(db, chatId, update.callback_query.data.slice(3));
+    return;
+  }
   // The bot is public: the menu and the contacts answer every chat, linked or not.
   if (update.callback_query?.data === "contact" || /^\/(aloqa|contact)\b/i.test(text)) {
     await sendContacts(db, chatId);
@@ -364,6 +614,23 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     }
   }
 
+  const cb = update.callback_query?.data ?? "";
+  if (cb.startsWith("o:")) {
+    await ownerSetStatus(db, chatId, cb, update.callback_query?.message?.message_id);
+    return;
+  }
+  if (cb === "ol" || /^\/buyurtmalar\b/i.test(text)) {
+    await sendActiveOrders(db, chatId);
+    return;
+  }
+  if (cb === "rep" || /^\/hisobot\b/i.test(text)) {
+    await sendReport(db, chatId);
+    return;
+  }
+  if (/^\/admin\b/i.test(text)) {
+    await sendAdminPanel(db, chatId);
+    return;
+  }
   if (update.callback_query?.data?.startsWith("c:")) {
     await chooseCategory(db, chatId, update.callback_query.data);
     return;

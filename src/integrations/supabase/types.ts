@@ -94,12 +94,17 @@ export type Database = {
       orders: {
         Row: {
           created_at: string
+          customer_chat_id: number | null
           customer_name: string
           delivery_address: string
           id: string
           note: string
+          notified_at: string | null
           number: number
           phone: string
+          public_token: string
+          received_at: string | null
+          received_notified_at: string | null
           status: string
           telegram_username: string
           total: number
@@ -107,24 +112,34 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          customer_chat_id?: number | null
           customer_name: string
           delivery_address?: string
           id?: string
           note?: string
+          notified_at?: string | null
           number?: never
           phone: string
+          public_token?: string
+          received_at?: string | null
+          received_notified_at?: string | null
           status?: string
           telegram_username?: string
           total?: number
         }
         Update: {
           created_at?: string
+          customer_chat_id?: number | null
           customer_name?: string
           delivery_address?: string
           id?: string
           note?: string
+          notified_at?: string | null
           number?: never
           phone?: string
+          public_token?: string
+          received_at?: string | null
+          received_notified_at?: string | null
           status?: string
           telegram_username?: string
           total?: number
@@ -243,6 +258,28 @@ export type Database = {
           tagline?: string
           telegram_username?: string
           working_hours?: string
+        }
+        Relationships: []
+      }
+      telegram_admin_sessions: {
+        Row: {
+          chat_id: number
+          created_at: string
+          expires_at: string
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          created_at?: string
+          expires_at: string
+          token_hash: string
+        }
+        Update: {
+          chat_id?: number
+          created_at?: string
+          expires_at?: string
+          token_hash?: string
         }
         Relationships: []
       }
@@ -380,6 +417,7 @@ export type Database = {
     }
     Functions: {
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      confirm_order_received: { Args: { _token: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -387,6 +425,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      order_status: { Args: { _token: string }; Returns: Json }
       place_order: {
         Args: {
           _customer_name: string
@@ -398,6 +437,18 @@ export type Database = {
         }
         Returns: number
       }
+      place_order_v2: {
+        Args: {
+          _customer_name: string
+          _delivery_address: string
+          _items: Json
+          _note: string
+          _phone: string
+          _telegram_username: string
+        }
+        Returns: Json
+      }
+      sales_report: { Args: Record<PropertyKey, never>; Returns: Json }
       telegram_draft_add_media: {
         Args: { _draft_id: string; _kind: string; _path: string }
         Returns: number

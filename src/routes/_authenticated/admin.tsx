@@ -11,6 +11,7 @@ export const Route = createFileRoute("/_authenticated/admin")({
 
 const TABS = [
   { to: "/admin", label: "Buyurtmalar", exact: true },
+  { to: "/admin/stats", label: "Hisobot", exact: false },
   { to: "/admin/products", label: "Mahsulotlar", exact: false },
   { to: "/admin/categories", label: "Bo'limlar", exact: false },
   { to: "/admin/settings", label: "Sozlamalar", exact: false },
@@ -45,7 +46,7 @@ function AdminLayout() {
         <div className="mx-auto grid max-w-6xl grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
           <div className="min-w-0">
             <p className="truncate font-display text-2xl font-semibold text-primary">Boshqaruv paneli</p>
-            <p className="truncate text-xs text-muted-foreground">{user.email}</p>
+            <p className="truncate text-xs text-muted-foreground">{user.email.endsWith("@telegram.guldokon.app") ? "Telegram orqali kirilgan" : user.email}</p>
           </div>
           <div className="flex shrink-0 items-center gap-2">
             <Link to="/" className="rounded-full border border-border px-3 py-1.5 text-xs font-medium">

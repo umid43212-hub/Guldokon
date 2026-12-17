@@ -16,3 +16,6 @@
 - [ ] Old orders stay in the previous project's database: waits on an export from there
 - [x] Railway auto-deploy: a GitHub workflow redeploys Railway on every push to main of umid43212-hub/Guldokon (verified end to end 2026-12-17); code still reaches GitHub only when uploaded from this chat
 - [x] Telegram mini app: the bot's menu button "Do'kon" and the /start greeting open the storefront inside Telegram (button set through the bot; not yet seen in a real chat)
+- [x] Public bot: photo greeting, section buttons, cart, contacts; hero-costume section hidden at the owner's request
+- [x] Admin panel inside Telegram for the linked owner (key button, /admin), with a sales report tab; verified in a browser with a test key, not yet in the real Telegram app
+- [x] Orders in the bot: new order goes to the owner chat with status buttons, /buyurtmalar, /hisobot; buyer links the order to their chat, gets status messages and confirms receipt (bot or /order page). Rules and pages verified with test chats; real Telegram messages not seen

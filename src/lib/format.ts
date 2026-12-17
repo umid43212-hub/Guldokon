@@ -6,7 +6,8 @@ export const ORDER_STATUSES = [
   { value: "new", label: "Yangi" },
   { value: "confirmed", label: "Tasdiqlangan" },
   { value: "delivering", label: "Yetkazilmoqda" },
-  { value: "done", label: "Bajarildi" },
+  { value: "done", label: "Yetkazildi" },
+  { value: "received", label: "Xaridor oldi" },
   { value: "cancelled", label: "Bekor qilingan" },
 ] as const;
 

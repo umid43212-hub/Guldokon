@@ -167,9 +167,9 @@ export type OrderInput = {
   items: { productId: string; quantity: number }[];
 };
 
-export async function submitOrder(input: OrderInput): Promise<{ ok: true; number: number } | { ok: false; error: string }> {
+export async function submitOrder(input: OrderInput): Promise<{ ok: true; number: number; token: string } | { ok: false; error: string }> {
   const client = publicClient();
-  const { data, error } = await client.rpc("place_order", {
+  const { data, error } = await client.rpc("place_order_v2", {
     _customer_name: input.customerName,
     _phone: input.phone,
     _telegram_username: input.telegramUsername,
@@ -186,5 +186,9 @@ export async function submitOrder(input: OrderInput): Promise<{ ok: true; number
     if (message.includes("invalid_phone")) return { ok: false, error: "Telefon raqamini to'liq kiriting." };
     return { ok: false, error: "Buyurtmani yuborib bo'lmadi. Qaytadan urinib ko'ring." };
   }
-  return { ok: true, number: Number(data) };
+  const placed = typeof data === "object" && data !== null && !Array.isArray(data) ? data : {};
+  const number = Number(placed["number"]);
+  const token = typeof placed["token"] === "string" ? placed["token"] : "";
+  if (!Number.isFinite(number) || !token) return { ok: false, error: "Buyurtmani yuborib bo'lmadi. Qaytadan urinib ko'ring." };
+  return { ok: true, number, token };
 }
