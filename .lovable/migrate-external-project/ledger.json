@@ -1,0 +1,72 @@
+[
+ {
+  "capability": "code",
+  "source": "Railway deployment /app",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "-"
+ },
+ {
+  "capability": "schema",
+  "source": "drizzle migrations 0000-0002",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "-"
+ },
+ {
+  "capability": "records: catalogue (categories, products, media, settings)",
+  "source": "old Lovable Cloud database, readable through the live Railway site",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "-"
+ },
+ {
+  "capability": "records: orders",
+  "source": "old Lovable Cloud database (admin-only)",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "user exports orders from the old project"
+ },
+ {
+  "capability": "uploaded file bytes (product-images bucket)",
+  "source": "old private bucket via signed links on live site",
+  "outcome": "migrate",
+  "status": "verified",
+  "next_action": "-"
+ },
+ {
+  "capability": "auth identities / admin role",
+  "source": "old Cloud auth (Google sign-in)",
+  "outcome": "migrate",
+  "status": "pending",
+  "next_action": "first sign-in claims admin via claim_admin"
+ },
+ {
+  "capability": "AI product texts",
+  "source": "Lovable AI Gateway",
+  "outcome": "preserve",
+  "status": "pending",
+  "next_action": "enable gateway, verify"
+ },
+ {
+  "capability": "Telegram bot intake (@UzGullarbot)",
+  "source": "not in deployed code",
+  "outcome": "build",
+  "status": "built, unverified",
+  "next_action": "owner signs in, links the bot from Settings and sends a photo"
+ },
+ {
+  "capability": "Railway hosting",
+  "source": "railway.json, guldokon-web service",
+  "outcome": "preserve",
+  "status": "in_progress",
+  "next_action": "redeploy running; admin sign-in and AI stay on the Lovable address"
+ },
+ {
+  "capability": "verification",
+  "source": "-",
+  "outcome": "-",
+  "status": "partial",
+  "next_action": "admin sign-in and AI texts need the owner to sign in"
+ }
+]
