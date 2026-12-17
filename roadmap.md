@@ -5,7 +5,7 @@
 - [x] Admin panel: products (photo upload), orders, shop settings (phone, Telegram username, address)
 - [x] AI: auto-write product name/description from the admin's photo
 - [x] Professional generated photos for sections and sample products, no emojis
-- [x] GitHub: full code uploaded to umid43212-hub/Guldokon (public) through the GitHub connection on 2026-12-17; it is a one-time copy, so upload again after later changes
+- [x] GitHub: full code lives in umid43212-hub/Guldokon (public), uploaded through the GitHub connection from this chat; upload again after later changes
 - [x] Railway deploy: live at guldokon-web-production.up.railway.app (uploaded directly; redeploy after changes)
 - [ ] Railway: AI texts and Google admin sign-in not verified on the Railway address
 - [x] Up to 10 photos and videos per product, with a swipe gallery on the product page
@@ -14,3 +14,4 @@
 - [ ] Telegram bot: webhook registered and answering; the owner got a one-time link (valid 24 hours from 2026-12-17 04:10 UTC) that links their chat without signing in; a real chat run still waits on the owner opening it
 - [ ] Shop settings still hold sample phone, address and Telegram name: waits on the owner's real details
 - [ ] Old orders stay in the previous project's database: waits on an export from there
+- [x] Railway auto-deploy: the Railway service builds from the GitHub repository umid43212-hub/Guldokon (main); code reaches GitHub only when uploaded from this chat
