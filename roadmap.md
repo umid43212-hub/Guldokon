@@ -24,8 +24,8 @@
 
 - [x] Code, database structure, catalogue and product photos copied here from GitHub and the live Railway site; storefront checked in the browser
 - [ ] Admin sign-in, AI product texts not checked here: waits on the owner signing in (first sign-in becomes admin)
-- [ ] Telegram bot still answers from the previous project: waits on connecting Telegram to this project
-- [ ] Railway site still uses the previous database: waits on the owner's decision to switch it to this project
+- [ ] Telegram bot (@UzGullarbot) connected here and pointed at this project on 2026-12-17; owner chat must be linked again and a real chat run is not seen
+- [x] Railway: live site serves this project's database (Railway variables switched 2026-12-17, checked on the live catalogue)
 - [ ] Hidden hero-costume section has no photos here (not reachable on the live site)
 - [ ] Railway token pasted in chat on 2026-12-17: owner should revoke it and create a new one
-- [ ] AI on Railway: code accepts the owner's own Gemini key (GEMINI_API_KEY); not run with a real key, and reaches Railway only after this code is uploaded to GitHub
+- [ ] AI on Railway: GEMINI_API_KEY set on Railway; text writing checked with the real key in the sandbox, not from the live admin panel

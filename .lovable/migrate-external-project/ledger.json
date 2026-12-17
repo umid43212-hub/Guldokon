@@ -52,29 +52,29 @@
   "capability": "Telegram bot (@UzGullarbot)",
   "source": "Telegram connection of the previous project",
   "outcome": "preserve",
-  "status": "pending",
-  "next_action": "connect Telegram here and move the webhook; until then the bot answers from the previous project"
+  "status": "in_progress",
+  "next_action": "Telegram connected here and webhook moved to this project (endpoint answers 200 with the secret); owner chat must be linked again; real chat not seen"
  },
  {
   "capability": "public endpoints /api/public/telegram/*",
   "source": "src/routes/api/public/telegram",
   "outcome": "preserve",
-  "status": "built, unverified",
-  "next_action": "depends on Telegram connection"
+  "status": "verified",
+  "next_action": "-"
  },
  {
   "capability": "Railway hosting + GitHub auto-deploy",
   "source": "railway.json, .github/workflows/railway-deploy.yml",
   "outcome": "preserve",
-  "status": "pending",
-  "next_action": "live site still runs the GitHub copy against the previous database; cutover needs the owner's decision"
+  "status": "verified",
+  "next_action": "-"
  },
  {
   "capability": "cutover",
   "source": "-",
   "outcome": "-",
-  "status": "pending",
-  "next_action": "decide whether Railway and the bot move to this project's database"
+  "status": "verified",
+  "next_action": "orders export from the previous project still open"
  },
  {
   "capability": "verification",

@@ -55,21 +55,35 @@ async function writeWithGemini(apiKey: string, imageUrls: string[], categoryName
     const base64 = Buffer.from(await res.arrayBuffer()).toString("base64");
     images.push({ type: "image_url", image_url: { url: `data:${mime};base64,${base64}` } });
   }
-  const res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
-    method: "POST",
-    headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({
-      model: process.env["GEMINI_MODEL"] || "gemini-4-hydrogen",
-      messages: [
-        { role: "system", content: INSTRUCTIONS },
-        { role: "user", content: [{ type: "text", text: userText(categoryName, hint) }, ...images] },
-      ],
-      response_format: { type: "json_schema", json_schema: { name: "product_copy", strict: true, schema: COPY_SCHEMA } },
-    }),
-  });
-  if (!res.ok) {
-    console.error(`Gemini request failed [${res.status}]: ${await res.text()}`);
-    if (res.status === 429) return { ok: false, error: "Hozir so'rovlar juda ko'p. Birozdan keyin urinib ko'ring." };
+  // Busy models answer 503 or hang, so a lighter model takes over.
+  const models = [process.env["GEMINI_MODEL"], "gemini-3.8-flash", "gemini-3.5-flash-lite"].filter((m): m is string => Boolean(m));
+  let res: Response | null = null;
+  for (const model of models) {
+    try {
+      res = await fetch("https://generativelanguage.googleapis.com/v1beta/openai/chat/completions", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(25_000),
+        body: JSON.stringify({
+          model,
+          messages: [
+            { role: "system", content: INSTRUCTIONS },
+            { role: "user", content: [{ type: "text", text: userText(categoryName, hint) }, ...images] },
+          ],
+          response_format: { type: "json_schema", json_schema: { name: "product_copy", strict: true, schema: COPY_SCHEMA } },
+        }),
+      });
+    } catch (error) {
+      console.error(`Gemini ${model} did not answer`, error);
+      res = null;
+      continue;
+    }
+    if (res.ok) break;
+    console.error(`Gemini ${model} failed [${res.status}]: ${await res.text()}`);
+    if (res.status !== 503 && res.status !== 429 && res.status !== 404) break;
+  }
+  if (!res || !res.ok) {
+    if (res?.status === 429) return { ok: false, error: "Hozir so'rovlar juda ko'p. Birozdan keyin urinib ko'ring." };
     return { ok: false, error: "Matnni yozib bo'lmadi. Qaytadan urinib ko'ring." };
   }
   const body: unknown = await res.json();
