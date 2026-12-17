@@ -270,6 +270,8 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   const text = (update.message?.text ?? "").trim();
   const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
   if (start) {
+    // Puts the "Do'kon" button next to the message box of this chat; the greeting still works without it.
+    await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: SHOP_URL } } }).catch(() => undefined);
     if (start[1]) await linkAdmin(db, chatId, start[1].toUpperCase());
     else await say(chatId, "Assalomu alaykum! Gul do'konimizga xush kelibsiz. Do'konni ochish uchun pastdagi tugmani bosing.", { reply_markup: shopKeyboard() });
     return;
