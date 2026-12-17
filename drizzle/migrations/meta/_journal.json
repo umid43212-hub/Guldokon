@@ -43,6 +43,13 @@
       "when": 1797500714763,
       "tag": "0005_order_tracking_and_bot_admin",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797502991482,
+      "tag": "0006_telegram_admins_by_id",
+      "breakpoints": true
     }
   ]
 }

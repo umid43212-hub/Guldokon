@@ -29,3 +29,4 @@
 - [ ] Hidden hero-costume section has no photos here (not reachable on the live site)
 - [ ] Railway token pasted in chat on 2026-12-17: owner should revoke it and create a new one
 - [ ] AI on Railway: GEMINI_API_KEY set on Railway; text writing checked with the real key in the sandbox, not from the live admin panel
+- [ ] Admins by Telegram ID: /id, /addadmin, /deladmin, /adminlar in the bot and an add-by-ID list in Sozlamalar; permanent IDs come from TELEGRAM_ADMIN_IDS (waits on the owner's ID); bot rules checked through the webhook with test chats, panel list not checked signed in

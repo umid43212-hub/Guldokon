@@ -5,6 +5,7 @@ import { writeProductCopy } from "./ai.server";
 import { IMAGE_BUCKET } from "./images";
 import { CONFIRMABLE_STATUSES } from "./order-rules";
 import { salesReportSchema } from "./sales-report";
+import { parseAdminIds, parseTelegramId } from "./telegram-admin-ids";
 import { parsePrice } from "./telegram-price";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
@@ -362,6 +363,7 @@ async function setOwnerCommands(chatId: number) {
       { command: "admin", description: "Admin panel" },
       { command: "buyurtmalar", description: "Faol buyurtmalar" },
       { command: "hisobot", description: "Savdo hisoboti" },
+      { command: "adminlar", description: "Adminlar ro'yxati" },
       { command: "cancel", description: "Mahsulot qo'shishni bekor qilish" },
     ],
   }).catch(() => undefined);
@@ -567,6 +569,58 @@ async function sendAdminPanel(db: Admin, chatId: number) {
   });
 }
 
+// ---------- Admins by Telegram ID ----------
+
+/** IDs from the TELEGRAM_ADMIN_IDS setting are always admins; the rest are added from the bot or the panel. */
+const permanentAdminIds = () => parseAdminIds(process.env["TELEGRAM_ADMIN_IDS"]);
+
+async function sendAdminList(db: Admin, chatId: number) {
+  const { data } = await db.from("telegram_admins").select("chat_id").order("linked_at");
+  const fixed = permanentAdminIds();
+  const ids = [...new Set([...(data ?? []).map((r) => r.chat_id), ...fixed])];
+  const lines = ids.map((id) => `• <code>${id}</code>${id === chatId ? " — siz" : ""}${fixed.includes(id) ? " (doimiy)" : ""}`);
+  await say(
+    chatId,
+    ["👥 <b>Adminlar</b>", "", ...lines, "", "Qo'shish: /addadmin 123456789", "O'chirish: /deladmin 123456789", "O'z ID raqamini bilish uchun odam botga /id deb yozadi."].join("\n"),
+    { parse_mode: "HTML" },
+  );
+}
+
+async function addAdminById(db: Admin, chatId: number, arg: string) {
+  const id = parseTelegramId(arg);
+  if (id === null) {
+    await say(chatId, "ID faqat raqamlardan iborat bo'ladi. Masalan: /addadmin 123456789\n\nOdam o'z ID raqamini botga /id deb yozib biladi.");
+    return;
+  }
+  const { error } = await db.from("telegram_admins").upsert({ chat_id: id }, { onConflict: "chat_id", ignoreDuplicates: true });
+  if (error) throw new Error(`add admin failed: ${error.message}`);
+  // The bot can only write to people who have opened it, so this message may not arrive.
+  const told = await say(id, "✅ Sizga do'kon admini huquqi berildi. Boshlash uchun /start deb yozing.").then(
+    () => true,
+    () => false,
+  );
+  await say(chatId, told ? `✅ ${id} admin qilindi va unga xabar yuborildi.` : `✅ ${id} admin qilindi. U botni ochib /start bosgach, admin menyusi chiqadi.`);
+}
+
+async function removeAdminById(db: Admin, chatId: number, arg: string) {
+  const id = parseTelegramId(arg);
+  if (id === null) {
+    await say(chatId, "ID faqat raqamlardan iborat bo'ladi. Masalan: /deladmin 123456789");
+    return;
+  }
+  if (id === chatId) {
+    await say(chatId, "O'zingizni o'chira olmaysiz.");
+    return;
+  }
+  if (permanentAdminIds().includes(id)) {
+    await say(chatId, "Bu ID doimiy adminlar ro'yxatida turibdi, uni botdan o'chirib bo'lmaydi.");
+    return;
+  }
+  const { data } = await db.from("telegram_admins").delete().eq("chat_id", id).select("chat_id");
+  await db.from("telegram_admin_sessions").delete().eq("chat_id", id);
+  await say(chatId, data?.length ? `🗑 ${id} adminlikdan olindi.` : `${id} adminlar orasida yo'q.`);
+}
+
 /** Handles one Telegram update. Every chat gets the shop menu; only linked chats can add products. */
 export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise<void> {
   const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
@@ -585,7 +639,13 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     }
   }
 
-  const { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
+  let { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
+  // An ID listed in TELEGRAM_ADMIN_IDS is an admin from its first message, with no code and no web account.
+  if (!linked && permanentAdminIds().includes(chatId)) {
+    const { error } = await db.from("telegram_admins").upsert({ chat_id: chatId }, { onConflict: "chat_id", ignoreDuplicates: true });
+    if (error) throw new Error(`admin by id failed: ${error.message}`);
+    linked = { user_id: null };
+  }
   if (update.callback_query) await tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined);
   // Buyers confirm receipt from their own chat; the order must be attached to it.
   if (update.callback_query?.data?.startsWith("rc:")) {
@@ -595,6 +655,10 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   // The bot is public: the menu and the contacts answer every chat, linked or not.
   if (update.callback_query?.data === "contact" || /^\/(aloqa|contact)\b/i.test(text)) {
     await sendContacts(db, chatId);
+    return;
+  }
+  if (/^\/id\b/i.test(text)) {
+    await say(chatId, `Sizning Telegram ID raqamingiz: <code>${chatId}</code>`, { parse_mode: "HTML" });
     return;
   }
   if (start || /^\/(menu|katalog|help)\b/i.test(text)) {
@@ -625,6 +689,16 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   }
   if (cb === "rep" || /^\/hisobot\b/i.test(text)) {
     await sendReport(db, chatId);
+    return;
+  }
+  const adminCmd = /^\/(addadmin|deladmin)(?:@\w+)?(?:\s+(.*))?$/i.exec(text);
+  if (adminCmd) {
+    if (adminCmd[1]?.toLowerCase() === "addadmin") await addAdminById(db, chatId, adminCmd[2] ?? "");
+    else await removeAdminById(db, chatId, adminCmd[2] ?? "");
+    return;
+  }
+  if (/^\/adminlar\b/i.test(text)) {
+    await sendAdminList(db, chatId);
     return;
   }
   if (/^\/admin\b/i.test(text)) {

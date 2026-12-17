@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { createBotLinkCode, type BotLinkCode } from "@/lib/telegram.functions";
+import { parseTelegramId } from "@/lib/telegram-admin-ids";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
@@ -118,17 +119,18 @@ function BotLink() {
   const queryClient = useQueryClient();
   const createCode = useServerFn(createBotLinkCode);
   const [link, setLink] = useState<Extract<BotLinkCode, { ok: true }> | null>(null);
+  const [newId, setNewId] = useState("");
 
-  const linked = useQuery({
+  const admins = useQuery({
     queryKey: ["admin", "bot-link"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("telegram_admins").select("chat_id, linked_at");
+      const { data, error } = await supabase.from("telegram_admins").select("chat_id, linked_at").order("linked_at").order("chat_id");
       if (error) throw error;
       return data;
     },
     refetchInterval: link ? 4000 : false,
   });
-  const isLinked = (linked.data?.length ?? 0) > 0;
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ["admin", "bot-link"] });
 
   const getCode = useMutation({
     mutationFn: () => createCode(),
@@ -138,69 +140,115 @@ function BotLink() {
     },
     onError: () => toast.error("Kod olib bo'lmadi"),
   });
-  const unlink = useMutation({
-    mutationFn: async () => {
-      const { error } = await supabase.from("telegram_admins").delete().gte("chat_id", -9007199254740991);
+  const add = useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase.from("telegram_admins").insert({ chat_id: id });
       if (error) throw error;
     },
     onSuccess: () => {
-      setLink(null);
-      toast.success("Bot uzildi");
-      void queryClient.invalidateQueries({ queryKey: ["admin", "bot-link"] });
+      setNewId("");
+      toast.success("Admin qo'shildi");
+      refresh();
     },
-    onError: () => toast.error("Uzib bo'lmadi"),
+    onError: (error: { code?: string }) => toast.error(error.code === "23505" ? "Bu ID allaqachon admin" : "Qo'shib bo'lmadi"),
   });
+  const remove = useMutation({
+    mutationFn: async (id: number) => {
+      const { error } = await supabase.from("telegram_admins").delete().eq("chat_id", id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      toast.success("Admin olib tashlandi");
+      refresh();
+    },
+    onError: () => toast.error("Olib tashlab bo'lmadi"),
+  });
+
+  function onAdd(e: FormEvent) {
+    e.preventDefault();
+    const id = parseTelegramId(newId);
+    if (id === null) toast.error("ID faqat raqamlardan iborat bo'ladi");
+    else add.mutate(id);
+  }
 
   return (
     <section className="mt-8 rounded-2xl border border-border bg-card p-5">
-      <h2 className="text-2xl font-semibold">Telegram bot</h2>
+      <h2 className="text-2xl font-semibold">Telegram adminlar</h2>
       <p className="mt-2 text-sm text-muted-foreground">
-        Botga rasm yoki video yuborsangiz, u bo'lim va narxni so'raydi, nom va tavsifni o'zi yozib, mahsulotni do'konga chiqaradi.
+        Shu ro'yxatdagi Telegram hisoblar botga rasm yuborib mahsulot qo'sha oladi, buyurtmalarni oladi va admin panelni ochadi. O'z ID
+        raqamini bilish uchun odam botga <span className="font-mono">/id</span> deb yozadi.
       </p>
-      {isLinked ? (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <p className="text-sm font-medium text-primary">Bot hisobingizga bog'langan.</p>
-          <button
-            type="button"
-            onClick={() => unlink.mutate()}
-            disabled={unlink.isPending}
-            className="inline-flex h-9 items-center rounded-full border border-border px-4 text-sm disabled:opacity-60"
-          >
-            Botni uzish
-          </button>
-        </div>
+
+      {admins.isError ? (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Ro'yxatni yuklab bo'lmadi.
+        </p>
+      ) : (admins.data?.length ?? 0) === 0 ? (
+        <p className="mt-4 text-sm text-muted-foreground">Hozircha hech kim qo'shilmagan.</p>
       ) : (
-        <div className="mt-4 space-y-3">
-          <button
-            type="button"
-            onClick={() => getCode.mutate()}
-            disabled={getCode.isPending}
-            className="inline-flex h-11 items-center rounded-full bg-primary px-6 text-sm font-semibold text-primary-foreground disabled:opacity-60"
-          >
-            {getCode.isPending ? "Kod olinmoqda..." : link ? "Yangi kod olish" : "Botni bog'lash kodini olish"}
-          </button>
-          {link && (
-            <div className="rounded-xl bg-secondary p-4 text-sm">
-              <p>
-                Kodingiz: <span className="font-mono text-base font-semibold tracking-widest">{link.code}</span> (15 daqiqa amal qiladi)
-              </p>
-              {link.botUsername && (
-                <a
-                  href={`https://t.me/${link.botUsername}?start=${link.code}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground"
-                >
-                  @{link.botUsername} botini ochish
-                </a>
-              )}
-              <p className="mt-3 text-muted-foreground">
-                Tugma ochilmasa, botga shu xabarni yuboring: <span className="font-mono">/start {link.code}</span>
-              </p>
-            </div>
-          )}
-        </div>
+        <ul className="mt-4 divide-y divide-border rounded-xl border border-border">
+          {admins.data?.map((a) => (
+            <li key={a.chat_id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-2.5">
+              <span className="truncate font-mono text-sm">{a.chat_id}</span>
+              <button
+                type="button"
+                onClick={() => remove.mutate(a.chat_id)}
+                disabled={remove.isPending}
+                aria-label={`${a.chat_id} ni olib tashlash`}
+                className="inline-flex h-8 shrink-0 items-center rounded-full border border-border px-3 text-xs disabled:opacity-60"
+              >
+                Olib tashlash
+              </button>
+            </li>
+          ))}
+        </ul>
       )}
+
+      <form onSubmit={onAdd} className="mt-4 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-3">
+        <div className="space-y-1.5">
+          <Label htmlFor="new_admin_id">Telegram ID</Label>
+          <Input id="new_admin_id" inputMode="numeric" value={newId} placeholder="123456789" maxLength={15} onChange={(e) => setNewId(e.target.value)} />
+        </div>
+        <button
+          type="submit"
+          disabled={add.isPending}
+          className="inline-flex h-10 shrink-0 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground disabled:opacity-60"
+        >
+          {add.isPending ? "Qo'shilmoqda..." : "Admin qo'shish"}
+        </button>
+      </form>
+
+      <div className="mt-6 space-y-3 border-t border-border pt-5">
+        <p className="text-sm text-muted-foreground">ID ni bilmasangiz, kod orqali ham bog'lash mumkin:</p>
+        <button
+          type="button"
+          onClick={() => getCode.mutate()}
+          disabled={getCode.isPending}
+          className="inline-flex h-10 items-center rounded-full border border-border px-5 text-sm font-semibold disabled:opacity-60"
+        >
+          {getCode.isPending ? "Kod olinmoqda..." : link ? "Yangi kod olish" : "Bog'lash kodini olish"}
+        </button>
+        {link && (
+          <div className="rounded-xl bg-secondary p-4 text-sm">
+            <p>
+              Kodingiz: <span className="font-mono text-base font-semibold tracking-widest">{link.code}</span> (15 daqiqa amal qiladi)
+            </p>
+            {link.botUsername && (
+              <a
+                href={`https://t.me/${link.botUsername}?start=${link.code}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex h-10 items-center rounded-full bg-primary px-5 font-semibold text-primary-foreground"
+              >
+                @{link.botUsername} botini ochish
+              </a>
+            )}
+            <p className="mt-3 text-muted-foreground">
+              Tugma ochilmasa, botga shu xabarni yuboring: <span className="font-mono">/start {link.code}</span>
+            </p>
+          </div>
+        )}
+      </div>
     </section>
   );
 }
