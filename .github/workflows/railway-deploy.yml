@@ -1,0 +1,30 @@
+# Redeploys the Railway site from this commit whenever main changes.
+# RAILWAY_TOKEN is a Railway project token limited to the production environment.
+name: Deploy to Railway
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: railway-deploy
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask Railway to build this commit
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          SERVICE_ID: 5e51097d-bcf7-4752-ab8e-7ef500d9525a
+          ENVIRONMENT_ID: e7dc02e6-9fdd-4fb3-a8cc-0716631e33f7
+        run: |
+          body=$(jq -n --arg s "$SERVICE_ID" --arg e "$ENVIRONMENT_ID" --arg c "$GITHUB_SHA" \
+            '{query:"mutation($s:String!,$e:String!,$c:String){ serviceInstanceDeployV2(serviceId:$s, environmentId:$e, commitSha:$c) }",variables:{s:$s,e:$e,c:$c}}')
+          res=$(curl -sS https://backboard.railway.com/graphql/v2 \
+            -H "Project-Access-Token: $RAILWAY_TOKEN" \
+            -H 'Content-Type: application/json' -d "$body")
+          echo "$res"
+          echo "$res" | jq -e '.data.serviceInstanceDeployV2' > /dev/null

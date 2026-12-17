@@ -14,4 +14,4 @@
 - [ ] Telegram bot: webhook registered and answering; the owner got a one-time link (valid 24 hours from 2026-12-17 04:10 UTC) that links their chat without signing in; a real chat run still waits on the owner opening it
 - [ ] Shop settings still hold sample phone, address and Telegram name: waits on the owner's real details
 - [ ] Old orders stay in the previous project's database: waits on an export from there
-- [x] Railway auto-deploy: the Railway service builds from the GitHub repository umid43212-hub/Guldokon (main); code reaches GitHub only when uploaded from this chat
+- [ ] Railway auto-deploy: a GitHub workflow redeploys Railway on every push to main of umid43212-hub/Guldokon (end-to-end run being verified)
