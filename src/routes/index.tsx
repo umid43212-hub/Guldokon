@@ -36,8 +36,10 @@ export const Route = createFileRoute("/")({
 function Index() {
   const { data } = useSuspenseQuery(shopQuery);
   const { settings, categories, products } = data;
-  const featured = products.filter((p) => p.isFeatured).slice(0, 8);
-  const shown = featured.length > 0 ? featured : products.slice(0, 8);
+  // Products of a hidden section stay off the home page.
+  const visible = products.filter((p) => categories.some((c) => c.id === p.categoryId));
+  const featured = visible.filter((p) => p.isFeatured).slice(0, 8);
+  const shown = featured.length > 0 ? featured : visible.slice(0, 8);
   const first = categories[0];
 
   return (
@@ -70,10 +72,10 @@ function Index() {
             <div className="animate-rise mt-4 flex flex-wrap gap-2 md:mt-8 md:gap-3" style={{ animationDelay: "240ms" }}>
               <Link
                 to="/catalog"
-                className="press inline-flex h-10 items-center gap-2 rounded-full bg-background px-5 text-sm font-semibold text-foreground hover:bg-background/90 md:h-12 md:px-7"
+                className="press shine inline-flex h-10 items-center gap-2 rounded-full bg-background px-5 text-sm font-semibold text-foreground hover:bg-background/90 md:h-12 md:px-7"
               >
                 Katalogni ko'rish
-                <ArrowRight className="size-4" aria-hidden="true" />
+                <ArrowRight className="animate-float size-4 rotate-0" aria-hidden="true" />
               </Link>
               {first && (
                 <Link
@@ -110,7 +112,8 @@ function Index() {
                   loading="lazy"
                   width={800}
                   height={1100}
-                  className="aspect-[4/5] w-full object-cover transition-transform duration-500 group-hover:scale-105 md:aspect-[3/4]"
+                  className="animate-breathe aspect-[4/5] w-full object-cover md:aspect-[3/4]"
+                  style={{ animationDelay: `${i * -2300}ms` }}
                 />
               )}
               {!c.imageUrl && <div className="aspect-[4/5] w-full md:aspect-[3/4]" />}
@@ -124,7 +127,7 @@ function Index() {
         </div>
       </section>
 
-      <section className="md:bg-secondary">
+      <section>
         <div className="mx-auto max-w-6xl px-3 pt-7 md:px-4 md:py-20">
           <div className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 md:mb-8">
             <div className="min-w-0">

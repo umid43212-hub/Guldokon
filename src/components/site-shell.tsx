@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { Home, LayoutGrid, MapPin, Phone, Send, ShoppingBag, Clock } from "lucide-react";
 import type { ReactNode } from "react";
+import { Backdrop } from "@/components/backdrop";
 import { useCart } from "@/lib/cart";
 import { phoneLink, telegramLink } from "@/lib/format";
 import { shopQuery } from "@/lib/shop-query";
@@ -12,8 +13,9 @@ export function SiteShell({ children }: { children: ReactNode }) {
   const { settings, categories } = data;
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
-      <header className="sticky top-0 z-40 border-b border-border bg-background/90 backdrop-blur-md">
+    <div className="relative isolate flex min-h-screen flex-col bg-background">
+      <Backdrop />
+      <header className="sticky top-0 z-40 border-b border-border/60 bg-background/70 backdrop-blur-xl">
         <div className="mx-auto flex h-12 max-w-6xl items-center justify-center gap-4 px-4 md:h-16 md:justify-between">
           <Link to="/" className="min-w-0 truncate font-display text-xl font-semibold tracking-tight text-primary md:text-2xl">
             {settings.shopName}
@@ -51,7 +53,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
 
       <main className="animate-page flex-1 pb-4 md:pb-0">{children}</main>
 
-      <footer className="border-t border-border bg-secondary pb-24 md:pb-0">
+      <footer className="border-t border-border bg-secondary/70 pb-24 md:pb-0">
         <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-3">
           <div>
             <p className="font-display text-2xl font-semibold text-primary">{settings.shopName}</p>
@@ -97,7 +99,7 @@ export function SiteShell({ children }: { children: ReactNode }) {
       </footer>
 
       <nav
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-border/60 bg-background/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
         aria-label="Asosiy menyu"
       >
         <BottomLink to="/" label="Bosh sahifa" icon={<Home className="size-5" aria-hidden="true" />} exact />
@@ -137,7 +139,7 @@ function BottomLink({
       <span className="relative rounded-full px-4 py-1 transition-colors duration-300 group-data-[status=active]:bg-primary/10">
         {icon}
         {badge > 0 && (
-          <span className="absolute right-1 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
+          <span key={badge} className="animate-pop absolute right-1 -top-0.5 inline-flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-primary-foreground">
             {badge}
           </span>
         )}

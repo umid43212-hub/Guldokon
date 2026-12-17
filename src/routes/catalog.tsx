@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { PageError, PageNotFound } from "@/components/page-states";
 import { ProductGrid } from "@/components/product-card";
+import { Reveal } from "@/components/reveal";
 import { SiteShell } from "@/components/site-shell";
 import { shopQuery } from "@/lib/shop-query";
 
@@ -34,7 +35,7 @@ function CatalogPage() {
             const items = data.products.filter((p) => p.categoryId === c.id);
             return (
               <section key={c.id}>
-                <div className="mb-3 grid md:mb-5 grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+                <Reveal className="mb-3 grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4 md:mb-5">
                   <div className="min-w-0">
                     <h2 className="text-2xl font-semibold md:text-4xl">{c.name}</h2>
                     <p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground md:mt-1 md:line-clamp-none md:text-sm">{c.description}</p>
@@ -46,7 +47,7 @@ function CatalogPage() {
                   >
                     Ochish
                   </Link>
-                </div>
+                </Reveal>
                 <ProductGrid products={items} />
               </section>
             );

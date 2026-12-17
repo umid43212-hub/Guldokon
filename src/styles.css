@@ -98,6 +98,9 @@
   --input: oklch(0.87 0.02 85);
   --ring: oklch(0.45 0.07 160);
   --gold: oklch(0.7 0.1 78);
+  --cloud-rose: oklch(0.86 0.07 15 / 55%);
+  --cloud-sage: oklch(0.82 0.06 155 / 45%);
+  --cloud-gold: oklch(0.88 0.08 85 / 50%);
   --soft-shadow: 0 12px 32px -16px color-mix(in oklab, var(--primary) 35%, transparent);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
@@ -179,6 +182,107 @@
   }
 }
 
+@keyframes drift-a {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(18%, 12%, 0) scale(1.15);
+  }
+}
+@keyframes drift-b {
+  from {
+    transform: translate3d(0, 0, 0) scale(1.1);
+  }
+  to {
+    transform: translate3d(-20%, -14%, 0) scale(0.95);
+  }
+}
+@keyframes drift-c {
+  from {
+    transform: translate3d(0, 0, 0) scale(0.95);
+  }
+  to {
+    transform: translate3d(22%, -16%, 0) scale(1.12);
+  }
+}
+@keyframes breathe {
+  from {
+    transform: scale(1);
+  }
+  to {
+    transform: scale(1.08);
+  }
+}
+@keyframes shine {
+  0%,
+  60% {
+    transform: translateX(-160%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(360%) skewX(-20deg);
+  }
+}
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+  }
+  60% {
+    transform: scale(1.35);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes float {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-5px);
+  }
+}
+
+.backdrop-cloud {
+  position: absolute;
+  border-radius: 9999px;
+  will-change: transform;
+}
+@utility animate-drift-a {
+  animation: drift-a 16s ease-in-out infinite alternate;
+}
+@utility animate-drift-b {
+  animation: drift-b 21s ease-in-out infinite alternate;
+}
+@utility animate-drift-c {
+  animation: drift-c 26s ease-in-out infinite alternate;
+}
+/* A slow zoom in and out that keeps a photo alive. */
+@utility animate-breathe {
+  animation: breathe 7s ease-in-out infinite alternate;
+}
+@utility animate-float {
+  animation: float 2.4s ease-in-out infinite alternate;
+}
+@utility animate-pop {
+  animation: pop 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+/* A band of light that crosses the button every few seconds. */
+@utility shine {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    left: 0;
+    width: 35%;
+    background: linear-gradient(90deg, transparent, color-mix(in oklab, white 70%, transparent), transparent);
+    animation: shine 3.6s ease-in-out infinite;
+    pointer-events: none;
+  }
+}
+
 /* Plays once when the element appears with the page. */
 @utility animate-rise {
   animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
@@ -216,7 +320,14 @@
 @media (prefers-reduced-motion: reduce) {
   .animate-rise,
   .animate-page,
-  .animate-ken-burns {
+  .animate-ken-burns,
+  .animate-drift-a,
+  .animate-drift-b,
+  .animate-drift-c,
+  .animate-breathe,
+  .animate-float,
+  .animate-pop,
+  .shine::after {
     animation: none;
   }
 }

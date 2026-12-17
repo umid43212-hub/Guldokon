@@ -62,7 +62,7 @@ function ProductPage() {
                   : []
             }
           />
-          <div className="flex flex-col">
+          <div className="animate-rise flex flex-col" style={{ animationDelay: "120ms" }}>
             {category && (
               <Link
                 to="/category/$slug"
@@ -74,7 +74,17 @@ function ProductPage() {
             )}
             <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-6xl">{product.name}</h1>
             <p className="mt-4 text-2xl font-semibold text-primary">{formatPrice(product.price)}</p>
-            <p className="mt-6 whitespace-pre-line leading-relaxed text-muted-foreground">{product.description}</p>
+            <div className="mt-4 space-y-2.5 text-[15px] leading-relaxed text-muted-foreground md:mt-6 md:text-base">
+              {product.description
+                .split("\n")
+                .map((line) => line.trim())
+                .filter(Boolean)
+                .map((line, i) => (
+                  <p key={i} className={i === 0 ? "text-foreground" : undefined}>
+                    {line}
+                  </p>
+                ))}
+            </div>
 
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <div className="inline-flex h-12 items-center rounded-full border border-border bg-card">
