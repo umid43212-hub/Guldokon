@@ -86,11 +86,11 @@ function ProductPage() {
             )}
             <h1 className="mt-2 text-3xl font-semibold leading-tight md:text-6xl">{product.name}</h1>
             <p className="mt-4 text-2xl font-semibold text-primary">{formatPrice(product.price)}</p>
-            <ul className="mt-5 divide-y divide-border/60 rounded-2xl border border-border/60 bg-card/50 px-4 md:mt-7">
+            <ul className="mt-5 space-y-2.5 md:mt-7 md:space-y-3">
               {descriptionLines(product.description).map((line, i) => (
-                <li key={i} className="flex items-start gap-3 py-3 text-sm leading-snug text-foreground/85 md:text-base">
+                <li key={i} className="flex items-start gap-3 text-sm leading-relaxed text-foreground/80 md:text-base">
                   {line.icon && (
-                    <span aria-hidden="true" className="shrink-0 text-base leading-snug">
+                    <span aria-hidden="true" className="w-5 shrink-0 text-center text-base leading-relaxed">
                       {line.icon}
                     </span>
                   )}

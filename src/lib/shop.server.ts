@@ -28,6 +28,7 @@ export type SettingsDTO = {
   address: string;
   workingHours: string;
   deliveryNote: string;
+  location: { lat: number; lng: number } | null;
 };
 
 function publicClient() {
@@ -109,6 +110,7 @@ const FALLBACK_SETTINGS: SettingsDTO = {
   address: "",
   workingHours: "",
   deliveryNote: "",
+  location: null,
 };
 
 async function loadSettings(client: Client): Promise<SettingsDTO> {
@@ -122,6 +124,7 @@ async function loadSettings(client: Client): Promise<SettingsDTO> {
     address: data.address,
     workingHours: data.working_hours,
     deliveryNote: data.delivery_note,
+    location: data.latitude != null && data.longitude != null ? { lat: data.latitude, lng: data.longitude } : null,
   };
 }
 

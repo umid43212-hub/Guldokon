@@ -232,6 +232,8 @@ export type Database = {
           address: string
           delivery_note: string
           id: boolean
+          latitude: number | null
+          longitude: number | null
           phone: string
           shop_name: string
           tagline: string
@@ -243,6 +245,8 @@ export type Database = {
           address?: string
           delivery_note?: string
           id?: boolean
+          latitude?: number | null
+          longitude?: number | null
           phone?: string
           shop_name?: string
           tagline?: string
@@ -253,6 +257,8 @@ export type Database = {
           address?: string
           delivery_note?: string
           id?: boolean
+          latitude?: number | null
+          longitude?: number | null
           phone?: string
           shop_name?: string
           tagline?: string

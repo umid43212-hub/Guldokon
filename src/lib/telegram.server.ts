@@ -25,6 +25,7 @@ type TgMessage = {
   photo?: TgFile[];
   video?: TgFile;
   document?: TgFile;
+  location?: { latitude: number; longitude: number };
 };
 export type TgUpdate = {
   update_id: number;
@@ -128,6 +129,7 @@ async function shopKeyboard(db: Admin, adminUrl?: string) {
   for (let i = 0; i < sections.length; i += 2) rows.push(sections.slice(i, i + 2));
   rows.push([
     { text: "🛒 Savat", web_app: { url: `${SHOP_URL}/cart` } },
+    { text: "📍 Manzil", callback_data: "loc" },
     { text: "📞 Aloqa", callback_data: "contact" },
   ]);
   if (adminUrl) {
@@ -151,7 +153,7 @@ async function welcome(db: Admin, chatId: number, isOwner: boolean) {
     "",
     shop?.working_hours ? `🕘 ${esc(shop.working_hours)}` : "",
     shop?.delivery_note ? `🚚 ${esc(shop.delivery_note)}` : "",
-    isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring.\n⚙️ Do'konni boshqarish — pastdagi Admin panel tugmasi." : "",
+    isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring.\n⚙️ Do'konni boshqarish — pastdagi Admin panel tugmasi.\n📍 Do'kon joylashuvini kiritish — shu yerga joylashuv (lokatsiya) yuboring." : "",
   ];
   const caption = lines.filter((l, i) => l !== "" || (i > 0 && lines[i - 1] !== "")).join("\n").trim();
   const reply_markup = await shopKeyboard(db, isOwner ? await adminPanelUrl(db, chatId) : undefined);
@@ -165,7 +167,7 @@ async function welcome(db: Admin, chatId: number, isOwner: boolean) {
 }
 
 async function sendContacts(db: Admin, chatId: number) {
-  const { data: shop } = await db.from("shop_settings").select("phone, telegram_username, address, working_hours, delivery_note").maybeSingle();
+  const { data: shop } = await db.from("shop_settings").select("phone, telegram_username, address, working_hours, delivery_note, latitude").maybeSingle();
   const user = (shop?.telegram_username ?? "").replace(/^@/, "");
   const lines = [
     "📞 <b>Aloqa</b>",
@@ -178,8 +180,40 @@ async function sendContacts(db: Admin, chatId: number) {
   ].filter((l, i) => l !== "" || i === 1);
   await say(chatId, lines.join("\n"), {
     parse_mode: "HTML",
-    reply_markup: { inline_keyboard: [[{ text: "🌸 Do'konni ochish", web_app: { url: `${SHOP_URL}/` } }]] },
+    reply_markup: {
+      inline_keyboard: [
+        ...(shop?.latitude != null ? [[{ text: "📍 Xaritada ko'rish", callback_data: "loc" }]] : []),
+        [{ text: "🌸 Do'konni ochish", web_app: { url: `${SHOP_URL}/` } }],
+      ],
+    },
   });
+}
+
+/** The shop's point on the map, for every chat. */
+async function sendShopLocation(db: Admin, chatId: number) {
+  const { data: shop } = await db.from("shop_settings").select("shop_name, address, latitude, longitude").maybeSingle();
+  if (shop?.latitude == null || shop.longitude == null) {
+    await say(chatId, shop?.address ? `📍 ${shop.address}` : "Do'kon manzili hali kiritilmagan.");
+    return;
+  }
+  await tg("sendVenue", {
+    chat_id: chatId,
+    latitude: shop.latitude,
+    longitude: shop.longitude,
+    title: shop.shop_name || "Guldokon",
+    address: shop.address || "Do'kon joylashuvi",
+  });
+}
+
+/** An admin sets the shop's point by sending a location into the chat. */
+async function saveShopLocation(db: Admin, chatId: number, loc: { latitude: number; longitude: number }) {
+  const { error } = await db.from("shop_settings").update({ latitude: loc.latitude, longitude: loc.longitude }).eq("id", true);
+  if (error) {
+    console.error("shop location save failed", error);
+    await say(chatId, "Joylashuvni saqlab bo'lmadi, qayta urinib ko'ring.");
+    return;
+  }
+  await say(chatId, "📍 Do'kon joylashuvi saqlandi. Endi u botdagi Manzil tugmasida va saytning Aloqa sahifasida hammaga ko'rinadi.");
 }
 
 async function linkAdmin(db: Admin, chatId: number, code: string) {
@@ -657,6 +691,10 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     await sendContacts(db, chatId);
     return;
   }
+  if (update.callback_query?.data === "loc" || /^\/(manzil|location)\b/i.test(text)) {
+    await sendShopLocation(db, chatId);
+    return;
+  }
   if (/^\/id\b/i.test(text)) {
     await say(chatId, `Sizning Telegram ID raqamingiz: <code>${chatId}</code>`, { parse_mode: "HTML" });
     return;
@@ -712,6 +750,10 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   const msg = update.message;
   if (!msg) return;
 
+  if (msg.location) {
+    await saveShopLocation(db, chatId, msg.location);
+    return;
+  }
   if (msg.photo?.length || msg.video || msg.document) {
     await saveMedia(db, chatId, msg);
     return;

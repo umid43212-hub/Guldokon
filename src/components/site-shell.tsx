@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Backdrop } from "@/components/backdrop";
 import { useCart } from "@/lib/cart";
 import { phoneLink, telegramLink } from "@/lib/format";
+import { mapLink } from "@/lib/location";
 import { shopQuery } from "@/lib/shop-query";
 
 export function SiteShell({ children }: { children: ReactNode }) {
@@ -85,7 +86,13 @@ export function SiteShell({ children }: { children: ReactNode }) {
             {settings.address && (
               <li className="flex items-start gap-2">
                 <MapPin className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                {settings.address}
+                {settings.location ? (
+                  <a href={mapLink(settings.location)} target="_blank" rel="noreferrer" className="hover:text-primary">
+                    {settings.address}
+                  </a>
+                ) : (
+                  settings.address
+                )}
               </li>
             )}
             {settings.workingHours && (

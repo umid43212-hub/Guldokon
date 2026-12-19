@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { createBotLinkCode, type BotLinkCode } from "@/lib/telegram.functions";
 import { parseTelegramId } from "@/lib/telegram-admin-ids";
+import { formatPoint, mapLink, parseLocation } from "@/lib/location";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
   component: SettingsPage,
@@ -29,6 +30,8 @@ type Form = Record<Key, string>;
 function SettingsPage() {
   const queryClient = useQueryClient();
   const [form, setForm] = useState<Form | null>(null);
+  const [location, setLocation] = useState("");
+  const [locating, setLocating] = useState(false);
 
   const settings = useQuery({
     queryKey: ["admin", "settings"],
@@ -51,14 +54,21 @@ function SettingsPage() {
         working_hours: d.working_hours,
         delivery_note: d.delivery_note,
       });
+      if (d.latitude != null && d.longitude != null) setLocation(formatPoint({ lat: d.latitude, lng: d.longitude }));
     }
   }, [settings.data, form]);
 
   const save = useMutation({
     mutationFn: async (values: Form) => {
+      const point = parseLocation(location);
       const { error } = await supabase
         .from("shop_settings")
-        .update({ ...values, telegram_username: values.telegram_username.replace(/^@/, "").trim() })
+        .update({
+          ...values,
+          telegram_username: values.telegram_username.replace(/^@/, "").trim(),
+          latitude: point?.lat ?? null,
+          longitude: point?.lng ?? null,
+        })
         .eq("id", true);
       if (error) throw error;
     },
@@ -79,8 +89,33 @@ function SettingsPage() {
   }
   if (!form) return <p className="py-16 text-center text-muted-foreground">Yuklanmoqda...</p>;
 
+  const point = parseLocation(location);
+
+  function useMyLocation() {
+    if (!("geolocation" in navigator)) {
+      toast.error("Bu qurilmada joylashuvni aniqlab bo'lmaydi. Botga lokatsiya yuboring.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocation(formatPoint({ lat: pos.coords.latitude, lng: pos.coords.longitude }));
+        setLocating(false);
+      },
+      () => {
+        toast.error("Joylashuvga ruxsat berilmadi. Botga lokatsiya yuboring.");
+        setLocating(false);
+      },
+      { enableHighAccuracy: true, timeout: 15000 },
+    );
+  }
+
   function onSubmit(e: FormEvent) {
     e.preventDefault();
+    if (location.trim() && !parseLocation(location)) {
+      toast.error("Joylashuvni o'qib bo'lmadi. Koordinatani 39.7747, 64.4286 ko'rinishida yozing.");
+      return;
+    }
     if (form) save.mutate(form);
   }
 
@@ -102,6 +137,29 @@ function SettingsPage() {
             />
           </div>
         ))}
+        <div className="space-y-1.5">
+          <Label htmlFor="location">Xaritadagi joylashuv</Label>
+          <Input
+            id="location"
+            value={location}
+            placeholder="39.7747, 64.4286 yoki xarita havolasi"
+            maxLength={500}
+            onChange={(e) => setLocation(e.target.value)}
+          />
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+            <button type="button" disabled={locating} onClick={useMyLocation} className="font-medium text-primary underline-offset-4 hover:underline disabled:opacity-60">
+              {locating ? "Aniqlanmoqda..." : "Hozir turgan joyimni qo'yish"}
+            </button>
+            {point && (
+              <a href={mapLink(point)} target="_blank" rel="noreferrer" className="font-medium text-primary underline-offset-4 hover:underline">
+                Xaritada tekshirish
+              </a>
+            )}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Eng oson yo'li: Telegram botga do'kon joylashuvini (lokatsiya) yuboring — o'zi saqlanadi. Bo'sh qoldirsangiz, xarita ko'rsatilmaydi.
+          </p>
+        </div>
         <button
           type="submit"
           disabled={save.isPending}

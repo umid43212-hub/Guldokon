@@ -10,8 +10,8 @@ const INSTRUCTIONS =
   "Sen premium sovg'alar do'koni uchun professional kopirayter san. Do'kon gullar, shokolad va shirinlik to'plamlari, yumshoq o'yinchoqlar va bayram kostyumlari sotadi. " +
   "Suratlarni diqqat bilan, to'liq ko'rib chiq va mahsulot haqida o'zbek tilida, lotin alifbosida yoz. " +
   "Nomi: qisqa va aniq, 2-6 so'z, emojisiz. " +
-  "Tavsif: juda qisqa va nafis, aynan 3 qator, har qator bitta qisqa gap (eng ko'pi 10 so'z). 1-qator: his uyg'otadigan jozibali kirish. 2-qator: suratda aniq ko'ringan asosiy tarkib (gul turi va rangi, o'ram yoki savat, lenta, shirinlik, o'yinchoq). 3-qator: kimga va qaysi munosabatga mos. " +
-  "Har bir qator mazmuniga mos bitta emoji bilan boshlansin (jami 3 ta, har xil), boshqa emoji qo'shma. Qatorlarni yangi qatordan yoz. Butun tavsif 240 belgidan oshmasin. Balandparvoz va takroriy so'zlardan qoch. Admin izohida mahsulot nomi berilgan bo'lsa, tavsif shu nomga mos bo'lsin. " +
+  "Tavsif: nafis va to'liq, aynan 6 qator, har qator bitta qisqa gap (eng ko'pi 11 so'z). 1-qator: his uyg'otadigan jozibali kirish. 2-qator: suratda ko'ringan asosiy narsa (gul turi va rangi, shirinlik, o'yinchoq yoki libos). 3-qator: bezagi (ko'katlar, o'ram, savat yoki quti, lenta). 4-qator: qanday taassurot qoldirishi. 5-qator: kimga va qaysi munosabatga mos. 6-qator: buyurtma qilishga muloyim chorlov. " +
+  "Har bir qator mazmuniga mos bitta emoji bilan boshlansin (jami 6 ta, har xil), boshqa emoji qo'shma. Qatorlarni yangi qatordan yoz. Butun tavsif 480 belgidan oshmasin. Balandparvoz va takroriy so'zlardan qoch. Admin izohida mahsulot nomi berilgan bo'lsa, tavsif shu nomga mos bo'lsin. " +
   "Narx yozma: narxni admin o'zi kiritadi. Suratda yo'q narsani va aniq sonlarni o'ylab topma. Hashtag ishlatma.";
 
 const userText = (categoryName: string, hint: string) =>
