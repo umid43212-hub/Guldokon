@@ -34,3 +34,6 @@
 - [x] Look (2026-12-17): owner chose the dark luxurious palette (black-green with gold) over cream and white; checked in a phone-sized browser, not inside Telegram
 - [x] Do'kon joylashuvi: admin paneldan yoki botga lokatsiya yuborib kiritiladi; botda "📍 Manzil" va saytning Aloqa sahifasida hammaga ko'rinadi.
 - [ ] Egasi haqiqiy joylashuvni kiritishi kerak (botga lokatsiya yuborish).
+- [x] Botda referal havola ("👥 Do'stlarni taklif qilish", /referal) va admin paneldagi referal ro'yxati.
+- [x] Majburiy obuna: kanallar admin paneldagi Sozlamalar'da yoziladi; adminlar tekshirilmaydi.
+- [ ] Egasi botni kanaliga admin qilib qo'shishi va kanal nomini Sozlamalar'ga yozishi kerak; referal mukofoti hali tanlanmagan.

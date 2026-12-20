@@ -6,6 +6,7 @@ import { IMAGE_BUCKET } from "./images";
 import { CONFIRMABLE_STATUSES } from "./order-rules";
 import { salesReportSchema } from "./sales-report";
 import { parseAdminIds, parseTelegramId } from "./telegram-admin-ids";
+import { channelLink, isSubscribedStatus, parseChannels, parseReferrer, referralPayload } from "./telegram-growth";
 import { parsePrice } from "./telegram-price";
 
 const GATEWAY_URL = "https://connector-gateway.lovable.dev/telegram";
@@ -17,9 +18,11 @@ type DraftMedia = { path: string; kind: "image" | "video" };
 type OrderRow = Database["public"]["Tables"]["orders"]["Row"];
 
 type TgFile = { file_id: string; file_size?: number; mime_type?: string };
+type TgUser = { id: number; first_name?: string; username?: string };
 type TgMessage = {
   message_id: number;
   chat: { id: number; type: string };
+  from?: TgUser;
   text?: string;
   caption?: string;
   photo?: TgFile[];
@@ -30,7 +33,7 @@ type TgMessage = {
 export type TgUpdate = {
   update_id: number;
   message?: TgMessage;
-  callback_query?: { id: string; data?: string; message?: { message_id?: number; chat: { id: number } } };
+  callback_query?: { id: string; from?: TgUser; data?: string; message?: { message_id?: number; chat: { id: number } } };
 };
 
 function gatewayHeaders(): Record<string, string> {
@@ -132,6 +135,7 @@ async function shopKeyboard(db: Admin, adminUrl?: string) {
     { text: "📍 Manzil", callback_data: "loc" },
     { text: "📞 Aloqa", callback_data: "contact" },
   ]);
+  rows.push([{ text: "👥 Do'stlarni taklif qilish", callback_data: "ref" }]);
   if (adminUrl) {
     rows.push([{ text: "⚙️ Admin panel", web_app: { url: adminUrl } }]);
     rows.push([
@@ -655,6 +659,76 @@ async function removeAdminById(db: Admin, chatId: number, arg: string) {
   await say(chatId, data?.length ? `🗑 ${id} adminlikdan olindi.` : `${id} adminlar orasida yo'q.`);
 }
 
+/** Remembers everyone who opens the bot; a new person who came by an invite link is counted for the inviter. */
+async function registerUser(db: Admin, chatId: number, from: TgUser | undefined, referrer: number | null) {
+  try {
+    let invitedBy: number | null = null;
+    if (referrer !== null) {
+      const { data: inviter } = await db.from("telegram_users").select("chat_id").eq("chat_id", referrer).maybeSingle();
+      invitedBy = inviter ? referrer : null;
+    }
+    const { data: added } = await db
+      .from("telegram_users")
+      .upsert(
+        { chat_id: chatId, first_name: (from?.first_name ?? "").slice(0, 100), username: (from?.username ?? "").slice(0, 64), referred_by: invitedBy },
+        { onConflict: "chat_id", ignoreDuplicates: true },
+      )
+      .select("chat_id");
+    if (!added?.length || invitedBy === null) return;
+    const { count } = await db.from("telegram_users").select("chat_id", { count: "exact", head: true }).eq("referred_by", invitedBy);
+    await say(invitedBy, `🎉 Havolangiz orqali yangi do'st qo'shildi! Jami taklif qilganlaringiz: ${count ?? 1} ta.`).catch(() => undefined);
+  } catch (e) {
+    console.error("bot user save failed", e);
+  }
+}
+
+let botUsername = "";
+async function inviteLink(chatId: number) {
+  if (!botUsername) botUsername = (await tg<{ username?: string }>("getMe", {})).username ?? "";
+  return `https://t.me/${botUsername}?start=${referralPayload(chatId)}`;
+}
+
+async function sendReferral(db: Admin, chatId: number) {
+  const link = await inviteLink(chatId);
+  const { count } = await db.from("telegram_users").select("chat_id", { count: "exact", head: true }).eq("referred_by", chatId);
+  await say(chatId, `👥 <b>Do'stlarni taklif qiling</b>\n\nShaxsiy havolangiz:\n${link}\n\nShu havola orqali kirgan har bir yangi odam sizning hisobingizga yoziladi.\nHozirgacha taklif qilganlaringiz: <b>${count ?? 0}</b> ta.`, {
+    parse_mode: "HTML",
+    link_preview_options: { is_disabled: true },
+    reply_markup: {
+      inline_keyboard: [[{ text: "📤 Do'stlarga yuborish", url: `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent("Gullar va sovg'alar do'koni 🌸")}` }]],
+    },
+  });
+}
+
+/** The channels this chat still has to join. A channel the bot cannot read (it is not an admin there) never blocks anyone. */
+async function missingChannels(db: Admin, chatId: number): Promise<string[]> {
+  const { data: shop } = await db.from("shop_settings").select("required_channels").maybeSingle();
+  const channels = parseChannels(shop?.required_channels);
+  const checks = await Promise.all(
+    channels.map(async (channel) => {
+      try {
+        const member = await tg<{ status?: string }>("getChatMember", { chat_id: channel, user_id: chatId });
+        return isSubscribedStatus(member.status);
+      } catch {
+        console.error(`subscription check failed for ${channel}: is the bot an admin of the channel?`);
+        return true;
+      }
+    }),
+  );
+  return channels.filter((_, i) => !checks[i]);
+}
+
+async function askToSubscribe(chatId: number, channels: string[], again: boolean) {
+  await say(chatId, again ? "Hali obuna bo'lmadingiz. Kanallarga obuna bo'lib, so'ng «Tekshirish» tugmasini bosing." : "Botdan foydalanish uchun avval kanalimizga obuna bo'ling 👇", {
+    reply_markup: {
+      inline_keyboard: [
+        ...channels.map((c) => [{ text: `📢 ${c}`, url: channelLink(c) }]),
+        [{ text: "✅ Tekshirish", callback_data: "sub" }],
+      ],
+    },
+  });
+}
+
 /** Handles one Telegram update. Every chat gets the shop menu; only linked chats can add products. */
 export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise<void> {
   const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
@@ -666,12 +740,14 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   if (start) {
     // Puts the "Do'kon" button next to the message box of this chat; the greeting still works without it.
     await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: `${SHOP_URL}/` } } }).catch(() => undefined);
-    if (start[1]) {
+    if (start[1] && !start[1].startsWith("r_")) {
       if (start[1].startsWith("o_")) await linkCustomerOrder(db, chatId, start[1].slice(2));
       else await linkAdmin(db, chatId, start[1].toUpperCase());
       return;
     }
   }
+
+  await registerUser(db, chatId, update.message?.from ?? update.callback_query?.from, start?.[1] ? parseReferrer(start[1], chatId) : null);
 
   let { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
   // An ID listed in TELEGRAM_ADMIN_IDS is an admin from its first message, with no code and no web account.
@@ -684,6 +760,22 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   // Buyers confirm receipt from their own chat; the order must be attached to it.
   if (update.callback_query?.data?.startsWith("rc:")) {
     await customerConfirm(db, chatId, update.callback_query.data.slice(3));
+    return;
+  }
+  // Required subscription: everyone except admins joins the channels before using the bot.
+  if (!linked) {
+    const missing = await missingChannels(db, chatId);
+    if (missing.length > 0) {
+      await askToSubscribe(chatId, missing, update.callback_query?.data === "sub");
+      return;
+    }
+  }
+  if (update.callback_query?.data === "sub") {
+    await welcome(db, chatId, Boolean(linked));
+    return;
+  }
+  if (update.callback_query?.data === "ref" || /^\/(referal|referral|taklif)\b/i.test(text)) {
+    await sendReferral(db, chatId);
     return;
   }
   // The bot is public: the menu and the contacts answer every chat, linked or not.

@@ -235,6 +235,7 @@ export type Database = {
           latitude: number | null
           longitude: number | null
           phone: string
+          required_channels: string
           shop_name: string
           tagline: string
           telegram_username: string
@@ -248,6 +249,7 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           phone?: string
+          required_channels?: string
           shop_name?: string
           tagline?: string
           telegram_username?: string
@@ -260,6 +262,7 @@ export type Database = {
           latitude?: number | null
           longitude?: number | null
           phone?: string
+          required_channels?: string
           shop_name?: string
           tagline?: string
           telegram_username?: string
@@ -398,6 +401,31 @@ export type Database = {
         }
         Relationships: []
       }
+      telegram_users: {
+        Row: {
+          chat_id: number
+          created_at: string
+          first_name: string
+          referred_by: number | null
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          chat_id: number
+          created_at?: string
+          first_name?: string
+          referred_by?: number | null
+          username?: string
+        }
+        Update: {
+          chat_id?: number
+          created_at?: string
+          first_name?: string
+          referred_by?: number | null
+          username?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -419,7 +447,16 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      referral_stats: {
+        Row: {
+          chat_id: number | null
+          first_name: string | null
+          invited: number | null
+          username: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
     }
     Functions: {
       claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }

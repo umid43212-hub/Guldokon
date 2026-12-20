@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useServerFn } from "@tanstack/react-start";
 import { createBotLinkCode, type BotLinkCode } from "@/lib/telegram.functions";
 import { parseTelegramId } from "@/lib/telegram-admin-ids";
+import { MAX_CHANNELS, parseChannels } from "@/lib/telegram-growth";
 import { formatPoint, mapLink, parseLocation } from "@/lib/location";
 
 export const Route = createFileRoute("/_authenticated/admin/settings")({
@@ -22,6 +23,7 @@ const FIELDS = [
   { key: "address", label: "Do'kon manzili", placeholder: "Shahar, ko'cha, uy" },
   { key: "working_hours", label: "Ish vaqti", placeholder: "Har kuni 09:00 – 22:00" },
   { key: "delivery_note", label: "Yetkazib berish haqida", placeholder: "Shahar bo'ylab yetkazib beramiz" },
+  { key: "required_channels", label: "Majburiy obuna kanallari", placeholder: "@kanalingiz" },
 ] as const;
 
 type Key = (typeof FIELDS)[number]["key"];
@@ -53,6 +55,7 @@ function SettingsPage() {
         address: d.address,
         working_hours: d.working_hours,
         delivery_note: d.delivery_note,
+        required_channels: d.required_channels,
       });
       if (d.latitude != null && d.longitude != null) setLocation(formatPoint({ lat: d.latitude, lng: d.longitude }));
     }
@@ -66,6 +69,7 @@ function SettingsPage() {
         .update({
           ...values,
           telegram_username: values.telegram_username.replace(/^@/, "").trim(),
+          required_channels: parseChannels(values.required_channels).join(", "),
           latitude: point?.lat ?? null,
           longitude: point?.lng ?? null,
         })
@@ -116,6 +120,10 @@ function SettingsPage() {
       toast.error("Joylashuvni o'qib bo'lmadi. Koordinatani 39.7747, 64.4286 ko'rinishida yozing.");
       return;
     }
+    if (form && form.required_channels.trim() && parseChannels(form.required_channels).length === 0) {
+      toast.error("Kanalni @nomi bilan yozing, masalan @guldokon.");
+      return;
+    }
     if (form) save.mutate(form);
   }
 
@@ -135,6 +143,11 @@ function SettingsPage() {
               required={f.key === "shop_name"}
               onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
             />
+            {f.key === "required_channels" && (
+              <p className="text-xs text-muted-foreground">
+                Botdan foydalanish uchun odamlar shu kanallarga obuna bo'lishi shart bo'ladi. Bir nechta bo'lsa vergul bilan yozing (eng ko'pi {MAX_CHANNELS} ta). Bo'sh qoldirsangiz, majburiy obuna o'chadi. Botni har bir kanalga admin qilib qo'shing — aks holda obunani tekshira olmaydi.
+              </p>
+            )}
           </div>
         ))}
         <div className="space-y-1.5">
@@ -168,8 +181,67 @@ function SettingsPage() {
           {save.isPending ? "Saqlanmoqda..." : "Saqlash"}
         </button>
       </form>
+      <Referrals />
       <BotLink />
     </div>
+  );
+}
+
+function Referrals() {
+  const stats = useQuery({
+    queryKey: ["admin", "referrals"],
+    queryFn: async () => {
+      const [users, invited, top] = await Promise.all([
+        supabase.from("telegram_users").select("chat_id", { count: "exact", head: true }),
+        supabase.from("telegram_users").select("chat_id", { count: "exact", head: true }).not("referred_by", "is", null),
+        supabase.from("referral_stats").select("chat_id, first_name, username, invited").order("invited", { ascending: false }).order("chat_id").limit(20),
+      ]);
+      if (users.error || invited.error || top.error) throw new Error("referrals");
+      return { users: users.count ?? 0, invited: invited.count ?? 0, top: top.data };
+    },
+  });
+  return (
+    <section className="mt-6 rounded-2xl border border-border bg-card p-5">
+      <h2 className="text-2xl font-semibold">Referal</h2>
+      <p className="mt-1 text-sm text-muted-foreground">
+        Botdagi «Do'stlarni taklif qilish» tugmasi har bir odamga shaxsiy havola beradi. Kim nechta odam olib kelgani shu yerda ko'rinadi.
+      </p>
+      {stats.isError && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          Ro'yxatni yuklab bo'lmadi.
+        </p>
+      )}
+      {stats.data && (
+        <>
+          <dl className="mt-4 grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-secondary p-3">
+              <dt className="text-xs text-muted-foreground">Bot foydalanuvchilari</dt>
+              <dd className="text-2xl font-semibold text-primary">{stats.data.users}</dd>
+            </div>
+            <div className="rounded-xl bg-secondary p-3">
+              <dt className="text-xs text-muted-foreground">Taklif orqali kelgan</dt>
+              <dd className="text-2xl font-semibold text-primary">{stats.data.invited}</dd>
+            </div>
+          </dl>
+          {stats.data.top.length === 0 ? (
+            <p className="mt-4 text-sm text-muted-foreground">Hali hech kim do'stini taklif qilmagan.</p>
+          ) : (
+            <ol className="mt-4 divide-y divide-border">
+              {stats.data.top.map((r, i) => (
+                <li key={r.chat_id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 py-2.5 text-sm">
+                  <span className="w-5 text-muted-foreground">{i + 1}.</span>
+                  <span className="min-w-0 truncate">
+                    {r.first_name || "Ismsiz"} {r.username && <span className="text-muted-foreground">@{r.username}</span>}{" "}
+                    <span className="text-xs text-muted-foreground">ID {r.chat_id}</span>
+                  </span>
+                  <span className="font-semibold text-primary">{r.invited} ta</span>
+                </li>
+              ))}
+            </ol>
+          )}
+        </>
+      )}
+    </section>
   );
 }
 
