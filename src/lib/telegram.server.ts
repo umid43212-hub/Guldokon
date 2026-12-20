@@ -147,8 +147,15 @@ async function shopKeyboard(db: Admin, adminUrl?: string) {
 }
 
 /** The greeting every customer sees: the shop photo, a short welcome and the menu. */
+let heroFileId = "";
+
 async function welcome(db: Admin, chatId: number, isOwner: boolean) {
-  const { data: shop } = await db.from("shop_settings").select("shop_name, tagline, working_hours, delivery_note").maybeSingle();
+  // Everything the greeting needs is read at once: one slow step instead of four in a row.
+  const [{ data: shop }, reply_markup] = await Promise.all([
+    db.from("shop_settings").select("shop_name, tagline, working_hours, delivery_note").maybeSingle(),
+    (isOwner ? adminPanelUrl(db, chatId) : Promise.resolve(undefined)).then((url) => shopKeyboard(db, url)),
+  ]);
+  const commands = isOwner ? setOwnerCommands(chatId) : Promise.resolve();
   const lines = [
     `🌸 <b>${esc(shop?.shop_name || "Guldokon")}</b>`,
     shop?.tagline ? `<i>${esc(shop.tagline)}</i>` : "",
@@ -160,14 +167,16 @@ async function welcome(db: Admin, chatId: number, isOwner: boolean) {
     isOwner ? "\n➕ Mahsulot qo'shish uchun shu yerga rasm yoki video yuboring.\n⚙️ Do'konni boshqarish — pastdagi Admin panel tugmasi.\n📍 Do'kon joylashuvini kiritish — shu yerga joylashuv (lokatsiya) yuboring." : "",
   ];
   const caption = lines.filter((l, i) => l !== "" || (i > 0 && lines[i - 1] !== "")).join("\n").trim();
-  const reply_markup = await shopKeyboard(db, isOwner ? await adminPanelUrl(db, chatId) : undefined);
-  if (isOwner) await setOwnerCommands(chatId);
   try {
-    await tg("sendPhoto", { chat_id: chatId, photo: `${SHOP_URL}/hero.jpg`, caption, parse_mode: "HTML", reply_markup });
+    // Telegram keeps the photo after the first send; its file id spares a download on every greeting.
+    const sent = await tg<{ photo?: { file_id: string }[] }>("sendPhoto", { chat_id: chatId, photo: heroFileId || `${SHOP_URL}/hero.jpg`, caption, parse_mode: "HTML", reply_markup });
+    heroFileId = sent.photo?.at(-1)?.file_id ?? heroFileId;
   } catch {
+    heroFileId = "";
     // The photo is decoration: the menu must arrive even when Telegram cannot fetch it.
     await say(chatId, caption, { parse_mode: "HTML", reply_markup });
   }
+  await commands;
 }
 
 async function sendContacts(db: Admin, chatId: number) {
@@ -383,12 +392,14 @@ export const hashAdminKey = (key: string) => createHash("sha256").update(`admin-
 /** A fresh address that opens the admin panel signed in; it is only ever sent into the owner's chat. */
 async function adminPanelUrl(db: Admin, chatId: number): Promise<string> {
   const key = Buffer.from(crypto.getRandomValues(new Uint8Array(24))).toString("base64url");
-  await db.from("telegram_admin_sessions").delete().lt("expires_at", new Date().toISOString());
-  const { error } = await db.from("telegram_admin_sessions").insert({
-    token_hash: hashAdminKey(key),
-    chat_id: chatId,
-    expires_at: new Date(Date.now() + ADMIN_KEY_DAYS * 86_400_000).toISOString(),
-  });
+  const [, { error }] = await Promise.all([
+    db.from("telegram_admin_sessions").delete().lt("expires_at", new Date().toISOString()),
+    db.from("telegram_admin_sessions").insert({
+      token_hash: hashAdminKey(key),
+      chat_id: chatId,
+      expires_at: new Date(Date.now() + ADMIN_KEY_DAYS * 86_400_000).toISOString(),
+    }),
+  ]);
   if (error) throw new Error(`admin key failed: ${error.message}`);
   return `${SHOP_URL}/tg-admin?k=${key}`;
 }
@@ -701,9 +712,8 @@ async function sendReferral(db: Admin, chatId: number) {
 }
 
 /** The channels this chat still has to join. A channel the bot cannot read (it is not an admin there) never blocks anyone. */
-async function missingChannels(db: Admin, chatId: number): Promise<string[]> {
-  const { data: shop } = await db.from("shop_settings").select("required_channels").maybeSingle();
-  const channels = parseChannels(shop?.required_channels);
+async function missingChannels(setting: string | undefined, chatId: number): Promise<string[]> {
+  const channels = parseChannels(setting);
   const checks = await Promise.all(
     channels.map(async (channel) => {
       try {
@@ -731,15 +741,26 @@ async function askToSubscribe(chatId: number, channels: string[], again: boolean
 
 /** Handles one Telegram update. Every chat gets the shop menu; only linked chats can add products. */
 export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise<void> {
+  // Work the answer does not wait for (button spinner, menu button, user record) runs beside it and is finished before returning.
+  const side: Promise<unknown>[] = [];
+  try {
+    await route(db, update, side);
+  } finally {
+    await Promise.allSettled(side);
+  }
+}
+
+async function route(db: Admin, update: TgUpdate, side: Promise<unknown>[]): Promise<void> {
   const chatId = update.message?.chat.id ?? update.callback_query?.message?.chat.id;
   if (chatId == null) return;
   if (update.message && update.message.chat.type !== "private") return;
+  if (update.callback_query) side.push(tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined));
 
   const text = (update.message?.text ?? "").trim();
   const start = /^\/start(?:@\w+)?(?:\s+(\S+))?$/.exec(text);
   if (start) {
     // Puts the "Do'kon" button next to the message box of this chat; the greeting still works without it.
-    await tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: `${SHOP_URL}/` } } }).catch(() => undefined);
+    side.push(tg("setChatMenuButton", { chat_id: chatId, menu_button: { type: "web_app", text: "Do'kon", web_app: { url: `${SHOP_URL}/` } } }).catch(() => undefined));
     if (start[1] && !start[1].startsWith("r_")) {
       if (start[1].startsWith("o_")) await linkCustomerOrder(db, chatId, start[1].slice(2));
       else await linkAdmin(db, chatId, start[1].toUpperCase());
@@ -747,16 +768,19 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
     }
   }
 
-  await registerUser(db, chatId, update.message?.from ?? update.callback_query?.from, start?.[1] ? parseReferrer(start[1], chatId) : null);
+  side.push(registerUser(db, chatId, update.message?.from ?? update.callback_query?.from, start?.[1] ? parseReferrer(start[1], chatId) : null));
 
-  let { data: linked } = await db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle();
+  const [admin, gate] = await Promise.all([
+    db.from("telegram_admins").select("user_id").eq("chat_id", chatId).maybeSingle(),
+    db.from("shop_settings").select("required_channels").maybeSingle(),
+  ]);
+  let linked = admin.data;
   // An ID listed in TELEGRAM_ADMIN_IDS is an admin from its first message, with no code and no web account.
   if (!linked && permanentAdminIds().includes(chatId)) {
     const { error } = await db.from("telegram_admins").upsert({ chat_id: chatId }, { onConflict: "chat_id", ignoreDuplicates: true });
     if (error) throw new Error(`admin by id failed: ${error.message}`);
     linked = { user_id: null };
   }
-  if (update.callback_query) await tg("answerCallbackQuery", { callback_query_id: update.callback_query.id }).catch(() => undefined);
   // Buyers confirm receipt from their own chat; the order must be attached to it.
   if (update.callback_query?.data?.startsWith("rc:")) {
     await customerConfirm(db, chatId, update.callback_query.data.slice(3));
@@ -764,7 +788,7 @@ export async function handleTelegramUpdate(db: Admin, update: TgUpdate): Promise
   }
   // Required subscription: everyone except admins joins the channels before using the bot.
   if (!linked) {
-    const missing = await missingChannels(db, chatId);
+    const missing = await missingChannels(gate.data?.required_channels, chatId);
     if (missing.length > 0) {
       await askToSubscribe(chatId, missing, update.callback_query?.data === "sub");
       return;
